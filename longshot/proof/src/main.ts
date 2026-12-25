@@ -10,6 +10,7 @@ import { after, frame, mapLoaded, songPlayed, state } from "longshot/game";
 import log from "longshot/log";
 import player from "longshot/player";
 import { CHECKS, proof, runCheck } from "./checks.ts";
+import { giveKit, nextPlace, switchAge } from "./kit.ts";
 
 /** The features this file and the checks use; the log says which this build lacks. */
 const FEATURES: readonly Feature[] = [
@@ -155,6 +156,10 @@ async function bindKeys(): Promise<void> {
   const input = await import("longshot/input");
   input.action("check").pressed.on(() => void press());
   input.action("repeat").pressed.on(() => void repeat());
+  const tell = (what: string) => (e: Error) => proof(what, `failed: ${e.message}`);
+  input.action("kit").pressed.on(() => void giveKit().catch(tell("kit")));
+  input.action("place").pressed.on(() => void nextPlace().catch(tell("place")));
+  input.action("age").pressed.on(() => void switchAge().catch(tell("player.setAge")));
 }
 
 // ---- start ----

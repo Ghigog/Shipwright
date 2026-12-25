@@ -46,9 +46,9 @@ class Store {
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const DESTINATIONS = [
-  "Kokiri Forest", "Sacred Forest Meadow", "Hyrule Field", "Lon Lon Ranch", "Kakariko Village", "Graveyard",
+  "Kokiri Forest", "Sacred Forest Meadow", "Hyrule Field",  "Kakariko Village", "Graveyard",
   "Death Mountain Trail", "Goron City", "Zora's River", "Zora's Domain", "Zora's Fountain", "Lake Hylia",
-  "Gerudo Valley", "Gerudo Fortress", "Desert Colossus", "Temple of Time", "Castle Town", "Hyrule Castle",
+  "Gerudo Valley", "Gerudo Fortress", "Desert Colossus", "Market", "Hyrule Castle",
 ];
 
 export class FakeGame {
@@ -450,7 +450,11 @@ export class FakeGame {
       },
       "longshot/gfx": { world: { circle: (at, r, style) => shape("circle", at, r, style), line: (a, b, s) => shape("line", a, null, s),
         box: (a, b, s) => shape("box", a, null, s), billboard: (a, s) => shape("billboard", a, null, s) } },
-      "longshot/input": { action: () => ({ pressed: new Event() }), actions: { add(o) {
+      "longshot/input": { action(id) {
+        const pressed = new Event();
+        game.#actions.push({ keys: [id], pressed });
+        return { pressed };
+      },  actions: { add(o) {
         const pressed = new Event();
         game.#actions.push({ keys: [o.key ?? o.keys ?? []].flat(), pressed });
         return { pressed, remove() {} };

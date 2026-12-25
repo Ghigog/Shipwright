@@ -10,7 +10,7 @@ runtime = "js"
 entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
-permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "ui.hud", "navi"]
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "navi"]
 
 [game]
 builds = ["*"]
@@ -28,3 +28,24 @@ type = "keybind"
 label = "Repeat the last check"
 default = "F9"
 help = "Runs the last check again."
+
+[[settings]]
+id = "kit"
+type = "keybind"
+label = "Give the test kit"
+default = "F7"
+help = "Gives the items the checks need, and fills hearts and magic."
+
+[[settings]]
+id = "place"
+type = "keybind"
+label = "Go to the next place"
+default = "F6"
+help = "Takes Link to Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
+
+[[settings]]
+id = "age"
+type = "keybind"
+label = "Switch age"
+default = "F5"
+help = "Makes Link the child or the adult."

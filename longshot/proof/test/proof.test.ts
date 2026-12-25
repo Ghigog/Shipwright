@@ -42,4 +42,21 @@ export default {
     assert.equal(lines(game, "passive actor").length, 0, "nothing to scan");
     assert.equal(lines(game, "passive movement").length, 0, "no movement without Link");
   },
+  "the kit key gives what Link lacks and fills his magic, and the place key travels": async (game, assert) => {
+    game.enterMap("KokiriForest_Child").setPlayer({ life: 4, maxLife: 12 });
+    game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 0);
+    game.setHeld("Item_Hammer", 1);
+    await game.frames(5);
+    // (the bench presses by the setting's id, the game by its key)
+    game.input.tapKey("kit");
+    await game.frames(300);
+    const given = game.grants.map((g) => g.item);
+    assert.ok(given.includes("Item_DinFire"));
+    assert.ok(!given.includes("Item_Hammer"), "not what he has");
+    assert.equal(game.player()?.life, 12);
+    assert.equal(game.flag("PlayerStatus.MP"), 240);
+    game.input.tapKey("place");
+    await game.frames(5);
+    assert.equal(game.state().map, "Hyrule Field");
+  },
 } satisfies Tests;

@@ -6,7 +6,9 @@ It changes saves, so use a spare one.
 ## Running it
 
 1. Turn it on in the Mods tab and load a spare save.
-2. Go to a field with an ordinary enemy. Stand near it, a bombable wall and a torch (all within 10 m).
+2. Press **F7** for the items the checks need. **F6** goes to the next place (Hyrule Field, Goron City, Death
+   Mountain Trail, Graveyard) and **F5** switches age.
+   Then go to a field with an ordinary enemy. Stand near it, a bombable wall and a torch (all within 10 m).
    For the torch check, Goron City is best: its torches have named flags.
 3. Press **F8** to run the next check. Its notice says what to look at.
 4. Press **F8** for the next check, or **F9** to repeat the last one. (Keys are settings.)
