@@ -63,6 +63,8 @@ export class FakeGame {
   travels = [];
   rules = [];
   shapes = [];
+  lights = [];
+  settings = {};
   speedRate = 1;
   frame = 0;
   time = 0;
@@ -197,6 +199,9 @@ export class FakeGame {
     if (victim.life === 0) this.#send("died", this.#who(target));
     return { life: victim.life, hit: amount };
   }
+  give(item, count = 1) {
+    return this.modules["longshot/items"].grant(item, { count });
+  }
   setAgeAnswer(answer) {
     this.#ages.push(answer);
     return this;
@@ -270,7 +275,7 @@ export class FakeGame {
       setPosition: (position) => !!Object.assign(write({ position }) || {}, { position }) && !!live(),
       setVelocity: (velocity) => !!write({ velocity }),
       setVisible: (visible) => !!write({ visible }),
-      light: () => !!(live()?.shootable && write({ light: true })),
+      light: () => !!(live()?.shootable && write({ light: true }) && game.lights.push(key)),
       despawn: () => (live() ? (game.removeActor(key), true) : false),
     };
   }
@@ -410,7 +415,7 @@ export class FakeGame {
           if (key) once.push(key);
           game.grants.push({ item, count, key, show, state: "given", slot: game.#slot });
           game.#held.set(item, (game.#held.get(item) ?? 0) + count);
-          game.#send("granted", { item, count, key });
+          game.#send("granted", { item, count, key, currentSave: true });
           return "given";
         },
         pending: () => 0,
@@ -442,7 +447,7 @@ export class FakeGame {
       },
       "longshot/gfx": { world: { circle: (at, r, style) => shape("circle", at, r, style), line: (a, b, s) => shape("line", a, null, s),
         box: (a, b, s) => shape("box", a, null, s), billboard: (a, s) => shape("billboard", a, null, s) } },
-      "longshot/input": { actions: { add(o) {
+      "longshot/input": { action: () => ({ pressed: new Event() }), actions: { add(o) {
         const pressed = new Event();
         game.#actions.push({ keys: [o.key ?? o.keys ?? []].flat(), pressed });
         return { pressed, remove() {} };
@@ -457,7 +462,7 @@ export class FakeGame {
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),
         Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Fragment: "Fragment",
       },
-      "longshot/settings": { get: () => null, changed: new Event() },
+      "longshot/settings": { get: (id) => game.settings[id] ?? null, changed: new Event() },
     };
     // as Longshot's modules do, each is also its own default export
     for (const m of Object.values(mods)) m.default ??= m;

@@ -1,0 +1,31 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "ghigog/seven-sages-proof"
+name = "Seven Sages proof"
+version = "0.1.0"
+description = "Test mod: checks in the game the Longshot features the Seven Sages port relies on. F8 runs the next check, F9 repeats the last; results go to the log as PROOF lines."
+author = "Ghigog"
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+saves = "separate"
+multiplayer = "all"
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "ui.hud", "navi"]
+claims = ["items.prices"]
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "check"
+type = "keybind"
+label = "Run the next check"
+default = "F8"
+help = "Runs the next check of the list and says in a notice what to look at. Results go to the log as PROOF lines."
+
+[[settings]]
+id = "repeat"
+type = "keybind"
+label = "Repeat the last check"
+default = "F9"
+help = "Runs the last check again."

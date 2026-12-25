@@ -10,7 +10,15 @@ runtime = "js"
 entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
-permissions = ["state.read", "state.write", "actors.read", "actors.write", "items.read", "items.grant", "ui.hud", "gfx.world", "storage"]
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "gfx.world", "storage"]
 
 [game]
 builds = ["*"]
+
+[[settings]]
+id = "sage"
+type = "choice"
+label = "Sage"
+help = "The sage you play as. Read once, when a new save first reaches the world. A save that has begun keeps its sage, so changing this never changes one."
+default = 0
+options = ["Rauru", "Saria", "Darunia", "Ruto", "Impa", "Nabooru", "Zelda"]

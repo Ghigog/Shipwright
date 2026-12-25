@@ -23,6 +23,10 @@ export function setMagic(value: number): boolean {
   return flags.set(MAGIC_FLAG, Math.round(Math.min(m.max, Math.max(0, value))));
 }
 
+/** Magic paid through `spend` so far. A feature that watches the meter uses it to tell a price from a spell. */
+let paid = 0;
+export const totalPaid = (): number => paid;
+
 /** Takes `cost` magic, all or nothing. Tells the player when there isn't enough. */
 export function spend(cost: number): boolean {
   const m = meter();
@@ -30,5 +34,7 @@ export function spend(cost: number): boolean {
     say("magic", m ? "Not enough magic" : "You have no magic yet", 3);
     return false;
   }
-  return setMagic(m.current - cost);
+  if (!setMagic(m.current - cost)) return false;
+  paid += cost;
+  return true;
 }
