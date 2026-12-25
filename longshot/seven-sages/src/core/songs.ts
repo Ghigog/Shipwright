@@ -39,8 +39,11 @@ export function playedForSomething(song: Song): boolean {
 
 /** Seconds of play to wait after a song, so a puzzle's scene or a load has begun if there is going to be one. */
 const SETTLE = 1;
-/** A scene that starts with the song and lasts longer than this many seconds is a puzzle's answer, not the tune playing. */
-const LONGEST_TUNE = 8;
+/**
+ * A scene that starts with the song and lasts longer than this many seconds is a puzzle's answer, not the tune playing.
+ * Seen in the game: Sun's Song 6.2 s, Epona's Song 8.3 s, Zelda's Lullaby 11.1 s. The other songs are not measured yet.
+ */
+const LONGEST_TUNE = 14;
 
 let watch: Subscription | null = null;
 const cancel = (): void => {

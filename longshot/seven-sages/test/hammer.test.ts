@@ -23,7 +23,7 @@ export default {
     tektite(game, "near", near);
     tektite(game, "far", far);
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).isFrozen("near"), true, "stunned");
     assert.equal(bench(game).isFrozen("far"), false, "out of reach");
@@ -32,7 +32,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     tektite(game, "near", near);
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(10);
     assert.equal(bench(game).isFrozen("near"), false, "not yet");
   },
@@ -40,7 +40,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     tektite(game, "near", near);
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).isFrozen("near"), true, "stunned");
     await game.frames(60 * 6);
@@ -50,7 +50,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     tektite(game, "near", near);
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackSide");
+    bench(game).animate("Player", "VoiceHammerAttackHorizontal");
     await game.frames(60);
     assert.equal(bench(game).isFrozen("near"), false);
   },
@@ -66,7 +66,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     tektite(game, "near", near);
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).isFrozen("near"), true, "stunned");
     game.damage({ target: "near", hit: 1, sourceKind: "player", damageType: "hammer" });
@@ -77,8 +77,8 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: boulder });
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).spawns.length, 1, "one bomb");
   },
@@ -86,7 +86,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: boulder });
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).spawns.length, 1);
     assert.equal(bench(game).spawns[0].type, "Weapon_Bomb");
@@ -96,7 +96,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: farBoulder });
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).spawns.length, 0);
   },
@@ -104,7 +104,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: boulder });
     await game.frames(2);
-    bench(game).animate("Player", "HammerAttackForward");
+    bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(game.damage({ hit: 4, sourceKind: "other", damageType: "bomb" }).hit, 0, "blocked");
     await game.frames(30 * 10, { dt: 1 / 30 });

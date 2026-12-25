@@ -26,6 +26,19 @@ export default {
     await game.frames(30 * 2, { dt: 1 / 30 });
     assert.equal(frozen(game, "near"), false, "moving again after 15 seconds");
   },
+  "the tune's own 11 second scene is not taken for a puzzle's": async (game, assert) => {
+    game.setActor("near", octorok(2));
+    game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
+    game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: { x: 0, y: 0, z: 0 } });
+    await game.frames(30 * 25, { dt: 1 / 30 });
+    game.playSong("zeldasLullaby");
+    game.setState({ mode: "movie" });
+    await game.frames(334, { dt: 1 / 30 });
+    game.setState({ mode: "play" });
+    await game.frames(45, { dt: 1 / 30 });
+    assert.equal(frozen(game, "near"), true);
+    assert.equal(game.flag("PlayerStatus.MP"), 120);
+  },
   "an enemy far off is not stopped": async (game, assert) => {
     game.setActor("near", octorok(2));
     game.setActor("far", octorok(40));

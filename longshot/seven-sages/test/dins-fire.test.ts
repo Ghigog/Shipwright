@@ -17,7 +17,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: inReach });
     await game.frames(2);
-    bench(game).animate("Player", "DinFire");
+    bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(bench(game).spawns.length, 1);
     assert.equal(bench(game).spawns[0].type, "Weapon_Bomb");
@@ -27,7 +27,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: outOfReach });
     await game.frames(2);
-    bench(game).animate("Player", "DinFire");
+    bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(bench(game).spawns.length, 0);
   },
@@ -35,7 +35,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("bronze", { file: "Obj_BrokenRock_A_02", position: inReach });
     await game.frames(2);
-    bench(game).animate("Player", "DinFire");
+    bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(bench(game).spawns.length, 0);
   },
@@ -51,8 +51,8 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: inReach });
     await game.frames(2);
-    bench(game).animate("Player", "DinFire");
-    bench(game).animate("Player", "DinFire");
+    bench(game).animate("Player", "ShootDinFire");
+    bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(bench(game).spawns.length, 1);
   },
@@ -60,7 +60,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     game.setActor("rock", { file: "Obj_BrokenRock_A_01", position: inReach });
     await game.frames(2);
-    bench(game).animate("Player", "DinFire");
+    bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(game.damage({ hit: 4, sourceKind: "other", damageType: "bomb" }).hit, 0, "blocked");
   },

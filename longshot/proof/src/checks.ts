@@ -3,7 +3,7 @@
 
 import type { ActorDamage, ActorEvent, ActorInfo, Rule } from "longshot";
 import actors from "longshot/actors";
-import { after, flagsChanged } from "longshot/game";
+import { after, flagsChanged, state } from "longshot/game";
 import log from "longshot/log";
 import naviVoice from "longshot/navi";
 import player from "longshot/player";
@@ -236,18 +236,18 @@ async function speed(): Promise<string | void> {
   notify("Link should move at half speed for 5 seconds. Walk and watch.", { key: "proof", seconds: 6 });
 }
 
-/** 8. rules.prices: for 30 s every shop price is 1 rupee. Needs a shop to show it. */
+/** 8. rules.prices: for 30 s every shop price on this map is 1 rupee. Needs a shop to show it. */
 async function prices(): Promise<string | void> {
   let rule: Rule;
   try {
-    rule = rules.prices.add({ price: 1 });
+    rule = rules.prices.add({ where: { map: state().map ?? "" }, price: 1 });
   } catch (e) {
     proof("rules.prices.add", `threw ${(e as Error).name}: ${(e as Error).message}`);
     return;
   }
   proof("rules.prices.add", show(rule));
   after(30, () => proof("rules.prices (rule ends)", raw(() => rules.remove(rule))));
-  notify("For 30 seconds every shop price is 1 rupee. Open a shop to see it.", { key: "proof", seconds: 8 });
+  notify("For 30 seconds every price in this shop is 1 rupee. Look at one.", { key: "proof", seconds: 8 });
 }
 
 /** 9. navi.say: one of Navi's lines, if this build has her voice. */

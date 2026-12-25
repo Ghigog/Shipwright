@@ -7,8 +7,8 @@ import { metres } from "../core/units.ts";
 import { visibleColour } from "../sages/colours.ts";
 import { blastBreakables, onLinkAnimation } from "./blast.ts";
 
-/** Link's ground strike: a hammer attack that isn't the side swing, and never walking or standing with it. Names unconfirmed: the debug log shows the real ones. */
-const GROUND_STRIKE = /^(?!.*Side).*Hammer.*(Attack|Swing|Strike|Smash|Slash|Cut)/i;
+/** Link's voice on the downward swing, as the game logs it (seen in game 2026-12-25). The swing itself is CutS1, which the sword uses too. */
+const GROUND_STRIKE = /^VoiceHammerAttackVertical$/;
 /** The original's shockwave reach, 96 units (SevenSagesMegatonHammer.cpp, SHOCKWAVE_RADIUS). */
 const RADIUS = metres(96);
 /** Seconds into the swing before the stun, so the hit the swing lands is already done (a hit frees a held enemy). Timing unconfirmed. */
