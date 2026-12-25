@@ -20,7 +20,7 @@ export default {
     bench(game).animate("Player", "ShootDinFire");
     await game.frames(2);
     assert.equal(bench(game).spawns.length, 1);
-    assert.equal(bench(game).spawns[0].type, "Weapon_Bomb");
+    assert.equal(bench(game).spawns[0].type, "Item_Bomb");
     assert.equal(bench(game).spawns[0].position.x, inReach.x, "on the boulder");
   },
   "a boulder out of its reach is left alone": async (game, assert) => {

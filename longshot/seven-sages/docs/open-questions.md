@@ -11,6 +11,7 @@ Quotes are from Longshot's types (`types/longshot.d.ts`). Names not confirmed by
 - Risk: a story event that waits on a removed actor could stall. If a run shows that, switch to `setVisible(false)` for that sage.
 
 ## #31 Saria's Song climb: not built
+- **Being built** as its own small mod with hook sites on the game's climbable-wall check, found 2026-12-25. The notes below are why scripts alone can't.
 - No climb in the API. `player.state()` has no climbing field. Link has no velocity write: `PlayerState.velocity` is read-only.
 - `player.setPosition`: "`exact` sets him there at once, with no collision". Stepping Link up a wall with it skips collision and has no climb animation. Sound: no.
 - The original's climb is the `ClimbEverything` cheat, a game cheat CVar. Longshot exposes no such cheat here.

@@ -7,8 +7,8 @@ import player from "longshot/player";
 import { frame, state } from "longshot/game";
 import type { Action } from "longshot";
 
-/** The Bombchu running on the floor, by actor type. Unconfirmed: no reference names it. Pickups (`Obj_Bombchu`) must not match. */
-const BOMBCHU = /^(Weapon_)?Bombchu/;
+/** The Bombchu running on the floor, by actor type. From the game's files, not seen in a run. Pickups (`Obj_Bombchu`) must not match. */
+const BOMBCHU = /^Item_Bombchu$/;
 
 /** The keybind setting in mod.toml. Its pad is the game's B (the sword's button); it is taken only while a Bombchu is targeted. */
 const SETTING = "detonate";

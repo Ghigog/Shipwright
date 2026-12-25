@@ -33,7 +33,7 @@ export default {
     assert.equal(lifeOf(game, "near"), 40);
   },
   "a thrown bomb is left to its own blast": async (game, assert) => {
-    await throwIt(game, "Weapon_Bomb");
+    await throwIt(game, "Item_Bomb");
     assert.equal(lifeOf(game, "near"), 40);
   },
 } satisfies Tests;

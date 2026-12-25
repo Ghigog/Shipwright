@@ -15,6 +15,7 @@ const KIT: readonly (readonly [item: string, count?: number])[] = [
   ["Item_Melody_EponaSong"],
   ["Item_Melody_SunSong"],
   ["Item_Melody_TimeSong"],
+  ["Item_Melody_SariaSong"],
   ["Item_Melody_StormSong"],
   ["Item_Melody_ForestMinuet"],
   ["Item_Melody_FireBolero"],
@@ -26,6 +27,8 @@ const KIT: readonly (readonly [item: string, count?: number])[] = [
   ["Weapon_Shield_Hylian"],
   ["Item_Hammer"],
   ["Item_DinFire"],
+  // (with no strength, the item button takes no bomb out of the bag)
+  ["Item_Gauntlet_Goron"],
   ["Item_BombBag_Small"],
   ["Item_Bomb", 10],
   ["Item_StickBag_Small"],

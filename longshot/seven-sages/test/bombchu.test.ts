@@ -5,7 +5,7 @@ const lit = (game: FakeGame): string[] => (game as unknown as { lights: string[]
 
 async function field(game: FakeGame): Promise<void> {
   game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });
-  game.setActor("chu", { type: "Weapon_Bombchu", file: "Weapon_Bombchu", shootable: true });
+  game.setActor("chu", { type: "Item_Bombchu", file: "Item_Bombchu", shootable: true });
   await game.frames(2);
 }
 

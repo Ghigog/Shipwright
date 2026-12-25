@@ -14,8 +14,8 @@ import world from "longshot/world";
 const NO_LINK = "Link is not in play yet. Load a save and walk onto a field first.";
 const NO_ENEMY = "No enemy within 15 m. Walk up to an ordinary field enemy, then press F7 again.";
 
-/** The bomb's actor file, as the API's own notes name its type. Unconfirmed as a spawn: the log line shows what it made. */
-const BOMB = "Weapon_Bomb";
+/** The live bomb's actor pack in the game's files (the game refused `Weapon_Bomb`). */
+const BOMB = "Item_Bomb";
 /** Torches by their file names, as the original game names them (CandleStick, Torch). Unconfirmed in Longshot. */
 const TORCH = /CandleStick|Torch/;
 /** Goron City's torches are the only ones whose flags are named (GoronCity_Candle01_ON), so the flag watch says most there. */

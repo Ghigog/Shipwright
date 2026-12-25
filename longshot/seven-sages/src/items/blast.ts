@@ -7,8 +7,8 @@ import rules from "longshot/rules";
 import { supports } from "../core/log.ts";
 import { buff } from "../core/timers.ts";
 
-/** The bomb Link carries and throws, as the API names it (`Weapon_Bomb`). Unconfirmed as a spawn type: a spawn of it may settle null. */
-const BOMB = "Weapon_Bomb";
+/** The live bomb's actor pack in the game's files. The game refused `Weapon_Bomb`; this one is not tried in game yet. */
+const BOMB = "Item_Bomb";
 /** What a bomb breaks, by actor file. Only the brown boulder is known (Clawshot: Obj_BrokenRock_A_01; A_02 is the hammer's own). Bombable walls: add their files once the game names them. */
 const BREAKABLE = /^Obj_BrokenRock_A_01/;
 /** Most bombs one blast lights, so a big room can't spawn a crowd. */

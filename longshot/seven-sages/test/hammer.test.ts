@@ -89,7 +89,7 @@ export default {
     bench(game).animate("Player", "VoiceHammerAttackVertical");
     await game.frames(40);
     assert.equal(bench(game).spawns.length, 1);
-    assert.equal(bench(game).spawns[0].type, "Weapon_Bomb");
+    assert.equal(bench(game).spawns[0].type, "Item_Bomb");
     assert.equal(bench(game).spawns[0].position.x, boulder.x, "on the boulder");
   },
   "a plain swing with nothing breakable near makes no bomb": async (game, assert) => {
