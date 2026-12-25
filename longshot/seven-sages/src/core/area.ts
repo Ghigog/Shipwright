@@ -1,7 +1,7 @@
 // Effects on everything around a point: the hammer, Din's Fire and the Lullaby share this.
 import actors from "longshot/actors";
 import type { Actor, ActorInfo, Vec3 } from "longshot";
-import { mapLoading } from "longshot/game";
+import { after, mapLoading } from "longshot/game";
 import gfx from "longshot/gfx";
 import { save } from "longshot/storage";
 import { isBoss, isEnemy } from "./names.ts";
@@ -50,7 +50,9 @@ export function holder(): { hold(targets: readonly ActorInfo[], seconds: number)
 /** A ring on the ground that shows how far an effect reached. */
 export function ring(at: Vec3, radius: number, color: `#${string}`): void {
   const shape = gfx.world.circle(at, radius, { color, width: 3 });
-  const fade = buff({ onEnd: () => shape.release() });
-  mapLoading.on(fade.stop);
-  fade.start(1);
+  const end = (): void => {
+    for (const s of ends) s.off();
+    shape.release();
+  };
+  const ends = [after(1, end), mapLoading.on(end)];
 }

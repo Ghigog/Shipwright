@@ -1,41 +1,41 @@
-// The world a sage starts in (#13), and Mido's path (#60). Each change is a flag the game saves with the file, so it
-// is made once, on a new save. flags.set only works in play, so the caller keeps what was not taken and tries again.
+// The world a sage starts in (#13), and Mido's path (#60). Each change is one the game saves with the file, so it is made
+// once, on a new save. They are only taken in play, so the caller keeps what was not taken and tries again.
 import { flags } from "longshot/game";
+import world from "longshot/world";
 import type { Opening, Sage } from "./sages.ts";
 
-export interface Change {
-  readonly flag: string;
-  readonly value: number;
-}
+/** A game flag, or one of the world states Longshot knows by name. */
+export type Change = { readonly flag: string; readonly value: number } | { readonly state: string; readonly value: boolean };
 
-/** Mido stands aside for every sage at both ages (#60): both child blockers that #60 names, set to 0. */
-const MIDO: readonly Change[] = [
+/** For every sage, as in the original. */
+const EVERYONE: readonly Change[] = [
+  // Mido and the boy at the forest's exit, for a child (the same two switches Clawshot's open forest sets)
   { flag: "KokiriForest_Npc_Kokiri_Mido_Child_Blocker", value: 0 },
   { flag: "KokiriForest_Npc_Kokiri_007_Child_Blocker_00", value: 0 },
+  // Mido in the Lost Woods, for an adult. Unconfirmed: by its name.
+  { flag: "KokiriForest_Npc_Kokiri_Mido_Adult_Blocker", value: 0 },
+  // The fortress's west gate, which a guard opens by setting this (Clawshot's notes).
+  { flag: "Gerudo_phantomdesert_gate", value: 1 },
+  // The front door of Darunia's chamber. Unconfirmed: by its name. No flag is known for the back door or his first scene.
+  { flag: "IsZeldaLullabyPlayed_DaruniaEntrance", value: 1 },
 ];
 
-/** Each opening as flags. An empty list means no flag is confirmed yet, so the opening does nothing (see the report). */
 const OPENINGS: Record<Opening, readonly Change[]> = {
-  // Unconfirmed: no flag in flag-names.tsv is clearly King Zora's "moved" flag. Candidates: Npc_KingZora_Near, _Far, _Right.
+  // King Zora only follows his quest's step, which a script can't write.
   zorasFountain: [],
-  // Unconfirmed meaning: the two names exist, and drained is taken to be the stopped water and the lowered level.
-  wellDrained: [
-    { flag: "BottomOfTheWell_Room_01_StopWater", value: 1 },
-    { flag: "BottomOfTheWell_Room_01_WaterLevel_Down", value: 1 },
-  ],
-  // Unconfirmed: the name matches the Lullaby's condition for the front shutter. The back door's flag is not found, and the
-  // first meeting scene is not skipped (no flag found for it).
-  daruniaDoors: [{ flag: "IsZeldaLullabyPlayed_DaruniaEntrance", value: 1 }],
-  // Unconfirmed: no flag is clearly the west gate. Candidate: Gerudo_phantomdesert_gate.
-  gerudoWestGate: [],
+  // Unknown. KakarikoVillage_Npc_Hylia_009_Child_DeleteWaterPlane may be the village well; BottomOfTheWell_Room_01_* is the
+  // puzzle inside, and must be left alone.
+  wellDrained: [],
+  // Part of her kit, and without it the guards jail her on her own doorstep.
+  gerudoCard: [{ state: "gerudoCard", value: true }],
 };
 
-/** The changes a sage's new save needs: Mido's path, then the sage's own openings. */
+/** The changes a sage's new save needs. */
 export function worldFor(sage: Sage): Change[] {
-  return [...MIDO, ...sage.opens.flatMap((o) => OPENINGS[o])];
+  return [...EVERYONE, ...sage.opens.flatMap((o) => OPENINGS[o])];
 }
 
-/** Writes what the game takes now. Returns what it did not take, which waits for the next map load. */
+/** Writes what the game takes now. Returns what it did not take. */
 export function applyWorld(changes: readonly Change[]): Change[] {
-  return changes.filter((c) => !flags.set(c.flag, c.value));
+  return changes.filter((c) => !("flag" in c ? flags.set(c.flag, c.value) : world.setState(c.state, c.value)));
 }

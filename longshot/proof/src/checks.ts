@@ -17,6 +17,8 @@ const NO_ENEMY = "No enemy within 15 m. Walk up to an ordinary field enemy, then
 const BOMB = "Weapon_Bomb";
 /** Torches by their file names, as the original game names them (CandleStick, Torch). Unconfirmed in Longshot. */
 const TORCH = /CandleStick|Torch/;
+/** Goron City's torches are the only ones whose flags are named (GoronCity_Candle01_ON), so the flag watch says most there. */
+const TORCH_FLAGS = "GoronCity_Candle";
 
 /** One line of results: `PROOF <name>: <result>`. */
 export function proof(name: string, result: string): void {
@@ -126,16 +128,15 @@ async function damageTaken(): Promise<string | void> {
     (fn) => actors.damaged.on(fn),
     (e) => e.type === "Player",
     10,
-    (e) =>
-      proof(
-        "rules.damageTaken",
-        e
-          ? `hit ${e.amount} got through at scale 0, Link life ${before} -> ${e.life}`
-          : "no hit on Link in 10 s, so nothing was scaled",
-      ),
+    (e) => {
+      // (also tells us whether a hit cut to nothing is still reported, which the temporary hearts rely on)
+      const now = link()?.life;
+      const told = e ? `a hit was reported with amount ${e.amount}` : "no hit was reported (none landed, or a hit of 0 isn't told)";
+      proof("rules.damageTaken", `${now === before ? "life kept" : "LIFE LOST"}, ${before} -> ${now}; ${told}`);
+    },
   );
   after(10, () => proof("rules.damageTaken (rule ends)", raw(() => rules.remove(rule))));
-  notify("For 10 seconds Link takes no damage. Let an enemy hit Link now and watch his life.", {
+  notify("For 10 seconds Link takes no damage. Let an enemy hit him at least once and watch his life.", {
     key: "proof",
     seconds: 10,
   });
@@ -150,19 +151,14 @@ async function damageDealt(): Promise<string | void> {
   const rule = rules.damageDealt.add({ scale: 0 });
   proof("rules.damageDealt.add", show(rule));
   const before = enemy.life;
-  const r = raw(() => actors.damage(enemy.actor, 4, me.actor));
-  nextEvent<ActorDamage>(
-    (fn) => actors.damaged.on(fn),
-    (e) => e.key === enemy.key,
-    2,
-    (e) => {
-      proof(
-        "rules.damageDealt",
-        `${r}; hit ${e ? e.amount : "none seen"} at scale 0, enemy life ${before} -> ${e ? e.life : "?"}`,
-      );
-      rules.remove(rule);
-    },
-  );
+  // (a rule applies from the next frame)
+  let r = "";
+  after(0.2, () => (r = raw(() => actors.damage(enemy.actor, 4, me.actor))));
+  after(2.5, () => {
+    const now = actors.info(enemy.actor)?.life;
+    proof("rules.damageDealt", `${r}; ${now === before ? "works, life kept" : "LIFE CHANGED"}, ${before} -> ${now ?? "gone"}`);
+    rules.remove(rule);
+  });
   notify("The enemy ahead should take no damage from this hit. Its life should not drop.", {
     key: "proof",
     seconds: 6,
@@ -219,7 +215,7 @@ async function torch(): Promise<string | void> {
     (e) => {
       for (const c of e.changes) if (changes++ < 30) proof("flags changed", `${c.flag} ${c.previous} -> ${c.value}`);
     },
-    {},
+    { prefix: TORCH_FLAGS },
   );
   after(30, () => {
     sub.off();

@@ -9,8 +9,8 @@ import { buff } from "../core/timers.ts";
 
 /** The bomb Link carries and throws, as the API names it (`Weapon_Bomb`). Unconfirmed as a spawn type: a spawn of it may settle null. */
 const BOMB = "Weapon_Bomb";
-/** What a bomb breaks, by actor file. Only the boulder is confirmed (Clawshot's dump: Obj_BrokenRock_A_01 takes a bomb). Bombable walls: add their files once the game names them. */
-const BREAKABLE = /^Obj_BrokenRock/;
+/** What a bomb breaks, by actor file. Only the brown boulder is known (Clawshot: Obj_BrokenRock_A_01; A_02 is the hammer's own). Bombable walls: add their files once the game names them. */
+const BREAKABLE = /^Obj_BrokenRock_A_01/;
 /** Most bombs one blast lights, so a big room can't spawn a crowd. */
 const MOST_BOMBS = 4;
 /** Seconds Link is protected from bomb damage after a blast. The fuse is not read, so this is a guess that covers it. */

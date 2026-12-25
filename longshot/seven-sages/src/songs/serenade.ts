@@ -9,7 +9,9 @@ const SECONDS = 180;
 // Life is in quarter hearts. Only life is written, so temporary hearts are left alone, and a dead Link stays dead.
 const heal = drip((amount) => {
   const p = player.state();
-  if (!p || p.life === null || p.maxLife === null || p.life <= 0 || p.life >= p.maxLife) return heal.stop();
+  if (!p || p.life === null || p.maxLife === null || p.life <= 0) return heal.stop();
+  // (full for now: a hit within the three minutes is still healed)
+  if (p.life >= p.maxLife) return;
   player.set({ life: Math.min(p.maxLife, p.life + amount) });
 });
 

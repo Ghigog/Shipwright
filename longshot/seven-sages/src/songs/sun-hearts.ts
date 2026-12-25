@@ -1,7 +1,7 @@
 // Sun's Song: temporary hearts (#27).
 import actors from "longshot/actors";
 import type { Rule } from "longshot";
-import { update } from "longshot/game";
+import { state, update } from "longshot/game";
 import player from "longshot/player";
 import { damageTaken } from "longshot/rules";
 import { save } from "longshot/storage";
@@ -9,7 +9,10 @@ import { Box, Icon, h, mount, type Mounted } from "longshot/ui";
 import { onFreeSong } from "../core/songs.ts";
 import { HEART } from "../core/units.ts";
 
-/** Quarter hearts added to the pool for each heart piece ever found, on top of one full heart. */
+/**
+ * Quarter hearts added to the pool for each heart piece ever found, on top of one full heart. Longshot only knows that
+ * number while its own "Heart containers" mod is on; without it the pool is the one full heart.
+ */
 const PER_PIECE = 1;
 const GOLD = "#f5c542";
 /** Quarter hearts a hit is taken to be when only its least size is known. One heart is what most enemies deal. */
@@ -20,6 +23,8 @@ let pool = 0;
 /** Keeps Link alive through a hit that the pool can cover. */
 let cap: Rule | null = null;
 let capFor = "";
+/** Healed back so far this frame: the game writes it after the frame, so a second hit in the same frame must add to it. */
+let healed = { frame: -1, quarters: 0 };
 let shown: Mounted | null = null;
 
 /**
@@ -62,10 +67,10 @@ function show(): void {
 
 export function start(): void {
   onFreeSong("sunsSong", () => {
-    const state = player.state();
-    if (!state) return;
+    const link = player.state();
+    if (!link) return;
     // Recasting sets the pool back to full. It never stacks.
-    setPool(HEART + (state.heartPieces ?? 0) * PER_PIECE);
+    setPool(HEART + (link.heartPieces ?? 0) * PER_PIECE);
   });
   update.on(() => {
     if (pool > 0) guard();
@@ -75,11 +80,15 @@ export function start(): void {
       if (pool <= 0) return;
       if (hit.life <= 0) return setPool(0);
       const before = hit.life + hit.amount;
-      // A quarter left means the cap may have cut the hit, so its real size is only known to be `before` or more.
-      const size = hit.life === 1 ? Math.min(Math.max(before, USUAL_HIT), before + pool - 1) : hit.amount;
+      // A quarter left means the cap may have cut the hit, so its real size is only known to be `before` or more. At one
+      // quarter already, every hit is cut to nothing and tells us nothing at all.
+      const size = hit.life > 1 ? hit.amount : hit.amount > 0 ? before : USUAL_HIT;
       const absorbed = Math.min(size, pool);
-      const life = before - (size - absorbed);
-      if (life !== hit.life) player.set({ life });
+      const now = state().frame;
+      // (the cap already spared the part of the hit that isn't in `amount`)
+      const back = Math.max(0, before - (size - absorbed) - hit.life);
+      healed = { frame: now, quarters: (healed.frame === now ? healed.quarters : 0) + back };
+      if (healed.quarters > 0) player.set({ life: hit.life + healed.quarters });
       setPool(pool - absorbed);
     },
     { type: "Player" },

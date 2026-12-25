@@ -14,8 +14,8 @@ const LINES: readonly Line[] = [
   { item: "Item_Melody_ZeldaLullaby", text: "Zelda's Lullaby: nearby enemies stop still for 15 seconds." },
   { item: "Item_Melody_EponaSong", text: "Epona's Song: run 1.5 times as fast for 60 seconds. Playing it again restarts that." },
   { item: "Item_Melody_SunSong", text: "Sun's Song: adds temporary hearts that take hits first. They don't refill." },
-  { item: "Item_Melody_TimeSong", text: "Song of Time: switch between child and adult anywhere. Costs half your magic." },
-  { item: "Item_Melody_StormSong", text: "Song of Storms: slowly refills your magic meter. Costs half your magic." },
+  { item: "Item_Melody_TimeSong", text: "Song of Time: switch between child and adult anywhere." },
+  { item: "Item_Melody_StormSong", text: "Song of Storms: slowly refills your magic meter." },
   { item: "Item_Melody_ForestMinuet", text: "Minuet of Forest: say no to the warp to refill sticks, nuts, seeds and arrows." },
   { item: "Item_Melody_FireBolero", text: "Bolero of Fire: say no to the warp to refill bombs and Bombchus." },
   { item: "Item_Melody_WaterSerenade", text: "Serenade of Water: say no to the warp to heal slowly, a full bar in about 3 minutes." },
@@ -35,6 +35,6 @@ export function start(): void {
     const key = `explained:${line.item}`;
     if (save.has(key)) return;
     save.set(key, true);
-    say(key, line.text, 6);
+    say(key, line.item.startsWith("Item_Melody_") ? `${line.text} Costs half a magic meter.` : line.text, 8);
   });
 }

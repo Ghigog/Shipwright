@@ -19,7 +19,10 @@ forest = "open"                  # Mido steps aside and the forest exit is open 
 
 # Chosen by the preset; every value here is a Clawshot option that exists in this Clawshot version.
 [options]
-shuffle = ["Chest", "Shop", "Scrub", "Token"]   # ShuffleTokens, Shopsanity, ShuffleScrubs (Token needs Chest)
+# Gift is Clawshot's word for gifts and songs. It was added so that songs can really be "anywhere" and the excluded
+# checks can hold junk: without it Saria's song, the Sheik songs and the rest keep their vanilla items and Clawshot
+# refuses the seed. It also shuffles NPC gifts, cutscene and boss rewards.
+shuffle = ["Chest", "Shop", "Scrub", "Token", "Gift"]   # ShuffleTokens, Shopsanity, ShuffleScrubs, ShuffleSongs
 dungeon_items = "own_dungeon"                  # Keysanity and BossKeysanity: Own Dungeon, the default
 door_of_time = "open"                          # DoorOfTime: Open
 shop_slots = 4                                 # ShopsanityCount

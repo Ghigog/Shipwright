@@ -33,7 +33,7 @@ export default {
   },
   "a hammer-only boulder doesn't break": async (game, assert) => {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
-    game.setActor("bronze", { file: "Obj_Hamishi_A_01", position: inReach });
+    game.setActor("bronze", { file: "Obj_BrokenRock_A_02", position: inReach });
     await game.frames(2);
     bench(game).animate("Player", "DinFire");
     await game.frames(2);

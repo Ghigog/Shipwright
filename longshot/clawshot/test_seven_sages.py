@@ -33,8 +33,15 @@ CLONE = os.environ.get("CLAWSHOT_DIR") or os.environ.get("CLAWSHOT_CLONE")
 needs_clone = pytest.mark.skipif(not CLONE, reason="set CLAWSHOT_DIR to a Clawshot checkout")
 
 
+@pytest.fixture(scope="module")
+def copy():
+    """The patched copy every clone test uses, so nothing is ever written into the checkout."""
+    with ss.patched_copy(Path(CLONE).resolve()) as path:
+        yield path
+
+
 def _args(sage: str, seed: str = "abc", forest_ok: bool | None = True) -> list[str]:
-    args, _ = ss.build_args(sage, seed, Path("/tmp/out-test"), None, forest_open_ok=forest_ok)
+    args, _ = ss.build_args(sage, seed, Path("out-test"), None, forest_open_ok=forest_ok)
     return args
 
 
@@ -72,14 +79,14 @@ def test_nothing_undoes_the_forced_options():
 
 def test_the_wrapper_has_no_way_to_turn_a_forced_option_off():
     with pytest.raises(SystemExit):
-        ss.main(["--sage", "impa", "--seed", "1", "--out", "/tmp/x", "--songs", "song"])
+        ss.main(["--sage", "impa", "--seed", "1", "--out", "x", "--songs", "song"])
     with pytest.raises(SystemExit):
-        ss.main(["--sage", "impa", "--seed", "1", "--out", "/tmp/x", "--forest", "closed"])
+        ss.main(["--sage", "impa", "--seed", "1", "--out", "x", "--forest", "closed"])
 
 
 def test_unknown_sage_is_refused():
     with pytest.raises(ss.OverlayError):
-        ss.build_args("mido", "1", Path("/tmp/x"), None)
+        ss.build_args("mido", "1", Path("x"), None)
 
 
 def test_kit_is_passed_and_the_rest_is_reported():
@@ -109,7 +116,7 @@ def test_a_seed_text_gives_the_same_number_every_time():
 
 
 def test_dry_run_prints_the_command_and_the_kit(capsys):
-    code = ss.main(["--sage", "zelda", "--seed", "7", "--out", "/tmp/x", "--dry-run"])
+    code = ss.main(["--sage", "zelda", "--seed", "7", "--out", "x", "--dry-run"])
     out = capsys.readouterr().out
     assert code == 0
     assert "command:" in out and "--songs anywhere" in out
@@ -128,6 +135,26 @@ def test_preset_file_matches_the_wrapper_forced_list():
     preset = tomllib.loads((HERE / "preset.toml").read_text(encoding="utf-8"))
     assert preset["forced"]["exclude_locations"] == NINE
     assert preset["forced"]["songs"] == "anywhere"
+
+
+def test_songs_can_only_move_and_checks_hold_junk_with_the_gift_shuffle():
+    assert "Gift" in _value_after(_args("impa"), "--shuffle")
+
+
+def test_relative_paths_are_settled_before_clawshot_changes_folder(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CLAWSHOT_DIR", raising=False)
+    monkeypatch.delenv("OOT_ROMFS", raising=False)
+    assert ss.main(["--sage", "zelda", "--seed", "7", "--out", "seed", "--romfs", "dump", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert f"--out {tmp_path.resolve() / 'seed'}" in out and f"--romfs {tmp_path.resolve() / 'dump'}" in out
+
+
+def test_a_patch_that_does_not_apply_stops_the_run(tmp_path):
+    (tmp_path / "src/clawshot/app").mkdir(parents=True)
+    (tmp_path / "src/clawshot/app/schema.py").write_text("something else\n", encoding="utf-8")
+    with pytest.raises(ss.OverlayError, match="does not apply"), ss.patched_copy(tmp_path):
+        pass
 
 
 def test_preset_md_has_every_original_setting():
@@ -168,14 +195,14 @@ def test_the_nine_names_exist_in_clawshot_data():
 
 
 @needs_clone
-def test_the_kit_names_are_clawshot_starting_items():
+def test_the_kit_names_are_clawshot_starting_items(copy):
     code = (
         "import sys; sys.path.insert(0, sys.argv[1]);"
         "from clawshot.generate import starting; print('\\n'.join(starting.CHOICES))"
     )
     done = subprocess.run(
-        [sys.executable, "-c", code, str(Path(CLONE) / "src")],
-        capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(Path(CLONE) / "src")}, check=False,
+        [sys.executable, "-c", code, str(copy / "src")],
+        capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(copy / "src")}, check=False,
     )
     if done.returncode != 0:
         pytest.skip(f"Clawshot needs its dependencies to import: {done.stderr.strip().splitlines()[-1:]}")
@@ -186,15 +213,48 @@ def test_the_kit_names_are_clawshot_starting_items():
 
 
 @needs_clone
-def test_the_real_help_lists_forest_open():
-    assert ss.probe_forest_open(Path(CLONE)) is True
+def test_the_real_help_lists_forest_open(copy):
+    assert ss.probe_forest_open(copy) is True
 
 
 @needs_clone
-def test_the_real_help_has_every_option_the_wrapper_passes():
-    text = ss._help_text(Path(CLONE))
+def test_the_real_help_has_every_option_the_wrapper_passes(copy):
+    text = ss._help_text(copy)
     for flag in ["--songs", "--exclude-locations", "--forest", "--shuffle", "--dungeon-items", "--door-of-time",
                  "--shop-slots", "--shop-prices", "--scrub-prices", "--scrub-price", "--big-poe-count",
                  "--gerudo-fortress", "--shuffle-master-sword", "--starting-full-wallet", "--logic",
                  "--starting-items"]:
         assert flag in text, flag
+
+
+def _snapshot(root: Path) -> dict:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file() and ".git" not in path.parts
+    }
+
+
+@needs_clone
+def test_the_patch_goes_to_a_copy_only():
+    clone = Path(CLONE).resolve()
+    before = _snapshot(clone)
+    with ss.patched_copy(clone) as path:
+        assert "Seven Sages" in (path / "src/clawshot/patch/gifts.py").read_text(encoding="utf-8")
+    assert not path.exists()
+    assert _snapshot(clone) == before
+
+
+@needs_clone
+@pytest.mark.parametrize("sage", ["darunia", "zelda"])
+def test_a_logic_only_seed_generates_with_junk_at_the_nine_checks(sage, tmp_path):
+    """Needs Clawshot's dependencies (uv, or zstandard in this Python). About 20 s a sage."""
+    command = [sys.executable, str(HERE / "seven_sages.py"), "--sage", sage, "--seed", "1", "--logic-only",
+               "--clawshot", CLONE, "--out", str(tmp_path / "seed")]
+    done = subprocess.run(command, capture_output=True, text=True, timeout=300, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    placements = json.loads((tmp_path / "seed/spoiler.json").read_text(encoding="utf-8"))["placements"]
+    junk = r"(Rupees? \(\d+\)|Arrows \(\d+\)|Bombs \(\d+\)|Deku (Nuts|Sticks?) \(\d+\)|Recovery Heart"
+    junk += r"|Deku Seeds \(\d+\)|Scrub Business Seed|Magic Jar)"
+    held = {name: placements.get(name) for name in NINE}
+    assert all(item and re.fullmatch(junk, item) for item in held.values()), held

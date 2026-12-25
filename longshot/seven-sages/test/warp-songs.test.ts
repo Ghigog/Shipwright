@@ -125,4 +125,30 @@ export default {
     await game.frames(30 * 21, { dt: 1 / 30 });
     assert.equal(game.damage({ hit: 999 }).life, 0, "no protection after 20 seconds");
   },
+  "Requiem pays for itself, and a song played under it still costs": async (game, assert) => {
+    game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });
+    game.setFlag("PlayerStatus.MPMax", 480).setFlag("PlayerStatus.MP", 480);
+    await game.frames(2);
+    game.playSong("requiemOfSpirit");
+    await game.frames(5);
+    game.setPlayer({ velocity: { x: 2, y: 0, z: 0 } });
+    await game.frames(60);
+    assert.equal(game.flag("PlayerStatus.MP"), 360, "Requiem's own price");
+    game.setPlayer({ velocity: { x: 0, y: 0, z: 0 } });
+    game.playSong("eponasSong");
+    await game.frames(80);
+    assert.equal(game.flag("PlayerStatus.MP"), 240, "Epona's Song's price");
+  },
+  "a song that starts a scene is a puzzle's, so it costs nothing": async (game, assert) => {
+    game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });
+    game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
+    await game.frames(2);
+    game.playSong("zeldasLullaby");
+    await game.frames(20);
+    game.setState({ mode: "movie" });
+    await game.frames(300);
+    game.setState({ mode: "play" });
+    await game.frames(120);
+    assert.equal(game.flag("PlayerStatus.MP"), 240);
+  },
 } satisfies Tests;

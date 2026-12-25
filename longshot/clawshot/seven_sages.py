@@ -1,13 +1,15 @@
 """Build a Seven Sages seed with Clawshot's own command line.
 
-    python seven_sages.py --sage impa --seed abc --out DIR [--clawshot PATH] [--romfs DUMP] [--dry-run]
+    python seven_sages.py --sage impa --seed abc --out DIR [--clawshot PATH] [--romfs DUMP] [--logic-only | --dry-run]
 
+Clawshot runs from a temporary copy with patches/*.patch applied; your checkout is never written to.
 The sage's kit goes in as starting items where Clawshot allows; the rest is printed, never dropped silently.
 The forced options (songs anywhere, the nine excluded checks, open forest) come from preset.toml and cannot be
 changed here. Python standard library only; Clawshot itself needs its own dependencies (see README.md).
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -16,12 +18,16 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SAGES_FILE = HERE / "sages.toml"
 PRESET_FILE = HERE / "preset.toml"
+UPSTREAM_FILE = HERE / "UPSTREAM"
+PATCH_DIR = HERE / "patches"
+LOGIC_ONLY = HERE / "logic_only.py"
 MODULE = "clawshot"
 
 
@@ -45,6 +51,35 @@ def seed_number(text: str) -> int:
         return int(text)
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     return int.from_bytes(digest[:4], "big")
+
+
+def pinned_commit() -> str:
+    return re.search(r"^commit = (\S+)$", UPSTREAM_FILE.read_text(encoding="utf-8"), re.M).group(1)
+
+
+@contextlib.contextmanager
+def patched_copy(clawshot: Path):
+    """A temporary copy of the checkout with our patches applied. The checkout itself is only read."""
+    if not (clawshot / "src" / MODULE).is_dir():
+        raise OverlayError(f"{clawshot} is not a Clawshot checkout (no src/{MODULE})")
+    with tempfile.TemporaryDirectory(prefix="seven-sages-") as tmp:
+        copy = Path(tmp) / MODULE
+        shutil.copytree(clawshot, copy, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", ".pytest_cache"))
+        # Without the ceiling, `git apply` inside some outer repository would skip the files and report success.
+        env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(Path(tmp).resolve())}
+        for patch in sorted(PATCH_DIR.glob("*.patch")):
+            try:
+                done = subprocess.run(
+                    ["git", "apply", str(patch)], cwd=copy, env=env, capture_output=True, text=True, check=False
+                )
+            except FileNotFoundError as e:
+                raise OverlayError("git is needed to apply patches/*.patch") from e
+            if done.returncode != 0:
+                raise OverlayError(
+                    f"{patch.name} does not apply to {clawshot} (made for commit {pinned_commit()}):\n"
+                    + done.stderr.strip()
+                )
+        yield copy
 
 
 def kit_report(sage: dict) -> tuple[list[str], list[dict]]:
@@ -159,41 +194,61 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True, type=Path, help="the output folder (empty or absent)")
     parser.add_argument("--clawshot", type=Path, default=None, help="a Clawshot checkout (default: $CLAWSHOT_DIR)")
     parser.add_argument("--romfs", type=Path, default=None, help="your romfs or dump folder (default: $OOT_ROMFS)")
-    parser.add_argument("--dry-run", action="store_true", help="print the command and the kit report; run nothing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="print the command and the kit report; run nothing")
+    mode.add_argument(
+        "--logic-only", action="store_true", help="fill and check without game files: spoiler only, no mod"
+    )
     args = parser.parse_args(argv)
 
     clawshot = args.clawshot or (Path(os.environ["CLAWSHOT_DIR"]) if os.environ.get("CLAWSHOT_DIR") else None)
     romfs = args.romfs or (Path(os.environ["OOT_ROMFS"]) if os.environ.get("OOT_ROMFS") else None)
+    # Clawshot runs from another folder, so relative paths must be settled here.
+    out = args.out.resolve()
+    romfs = romfs.resolve() if romfs is not None else None
+    if not args.dry_run:
+        if clawshot is None:
+            print("error: give --clawshot PATH (or $CLAWSHOT_DIR) to run Clawshot", file=sys.stderr)
+            return 2
+        if romfs is None and not args.logic_only:
+            print("error: generation needs your romfs: give --romfs DUMP (or $OOT_ROMFS), or use --logic-only",
+                  file=sys.stderr)
+            return 2
     try:
-        forest_ok = probe_forest_open(clawshot)
-        if forest_ok is False:
-            print("note: this Clawshot does not list --forest open; Mido is not set aside (ticket 60)", file=sys.stderr)
-        cmd_args, report = build_args(
-            args.sage, args.seed, args.out, romfs, forest_open_ok=forest_ok if forest_ok is not None else True
-        )
+        if clawshot is None:
+            return _run(args, None, romfs, out)
+        with patched_copy(clawshot.resolve()) as copy:
+            return _run(args, copy, romfs, out)
     except (OverlayError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
+
+def _run(args: argparse.Namespace, clawshot: Path | None, romfs: Path | None, out: Path) -> int:
+    """Build the command and run it. ``clawshot`` is the patched copy, or None for a dry run without a checkout."""
+    forest_ok = probe_forest_open(clawshot)
+    if forest_ok is False:
+        print("note: this Clawshot does not list --forest open; Mido is not set aside (ticket 60)", file=sys.stderr)
+    cmd_args, report = build_args(
+        args.sage, args.seed, out, None if args.logic_only else romfs,
+        forest_open_ok=forest_ok if forest_ok is not None else True,
+    )
     print_kit(report)
     base = _base_command(clawshot) if clawshot is not None else [sys.executable, "-m", MODULE]
+    if args.logic_only:
+        base = base[:-2] + [str(LOGIC_ONLY)]
     command = base + cmd_args
-    print("command: " + shlex.join(command))
+    print("command: " + shlex.join(command), flush=True)
     if args.dry_run:
         return 0
-    if clawshot is None:
-        print("error: give --clawshot PATH (or $CLAWSHOT_DIR) to run Clawshot", file=sys.stderr)
-        return 2
-    if romfs is None:
-        print("error: generation needs your romfs: give --romfs DUMP (or $OOT_ROMFS); --dry-run needs neither", file=sys.stderr)
-        return 2
 
     done = subprocess.run(command, cwd=clawshot, env=_env(clawshot), check=False)
     if done.returncode != 0:
         print(f"error: Clawshot exited with {done.returncode}; no sage report written", file=sys.stderr)
         return done.returncode
-    (args.out / "seven_sages.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {args.out / 'seven_sages.json'}")
+    report["logic_only"] = args.logic_only
+    (out / "seven_sages.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {out / 'seven_sages.json'}")
     return 0
 
 

@@ -76,6 +76,7 @@ export class FakeGame {
   #worldStates = new Map();
   #missing = new Set(["game.textShown"]);
   #queue = [];
+  #later = [];
   #timers = new Set();
   #stores = { global: new Store(), profile: new Store(), save: new Store() };
   #slot = null;
@@ -222,7 +223,6 @@ export class FakeGame {
       const tick = { frame: this.frame, dt, time: this.time };
       this.#events.frame.fire(tick, this);
       if (this.#state.mode === "play") {
-        this.#events.update.fire(tick, this);
         for (const t of [...this.#timers]) {
           t.left -= dt;
           if (t.left > 1e-9 || !this.#timers.delete(t)) continue;
@@ -232,8 +232,11 @@ export class FakeGame {
             this.faults.push(e);
           }
         }
+        this.#events.update.fire(tick, this);
       }
       for (let k = 0; k < 8; k++) await null;
+      // (as the game does: what a mod wrote is taken once the frame is over)
+      for (const write of this.#later.splice(0)) write();
       if (this.faults.length) throw this.faults.shift();
     }
     return this;
@@ -320,7 +323,7 @@ export class FakeGame {
         const before = game.#flags.get(flag) ?? null;
         game.writes.push({ frame: game.frame, call: "game.flags.set", flag, before, value, result: playing() ? "ok" : "later" });
         if (!playing()) return false;
-        game.#flags.set(flag, value);
+        game.#later.push(() => game.#flags.set(flag, value));
         return true;
       },
     };
@@ -378,7 +381,7 @@ export class FakeGame {
             game.writes.push({ frame: game.frame, call: "player.set", flag, before: game.#player?.[flag] ?? null, value,
               result: playing() ? "ok" : "later" });
           if (!playing()) return false;
-          Object.assign(game.#player, changes);
+          game.#later.push(() => game.#player && Object.assign(game.#player, changes));
           return true;
         },
         setPosition(position) {

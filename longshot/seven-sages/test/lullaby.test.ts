@@ -8,7 +8,8 @@ const frozen = (game: FakeGame, key: string): boolean =>
 const cast = async (game: FakeGame): Promise<void> => {
   game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
   game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: { x: 0, y: 0, z: 0 } });
-  await game.frames(2);
+  // (long enough for the new save's journey home to be over: a change of map wakes everyone)
+  await game.frames(30 * 25, { dt: 1 / 30 });
   game.playSong("zeldasLullaby");
   await game.frames(66);
 };

@@ -1,80 +1,59 @@
 # Seven Sages on Clawshot (overlay)
 
-We do not keep a fork of Clawshot. This folder is a small overlay that runs Clawshot's own command line
-(`python -m clawshot`) with the Seven Sages options. Upstream is pinned in `UPSTREAM`.
-
-| File | What it is |
-| --- | --- |
-| `UPSTREAM` | the repository URL and the pinned commit |
-| `seven_sages.py` | builds Clawshot's argument list for one sage and runs it (`--dry-run` only prints it) |
-| `preset.toml` | the forced options and the Seven Sages choices |
-| `sages.toml` | each sage: name, age, home, kit Clawshot can start with, and the kit items it cannot |
-| `PRESET.md` | verdict on every one of the 65 settings in the original preset |
-| `test_seven_sages.py` | pytest; needs no game files |
+Not a fork: this folder runs [Clawshot](https://github.com/hiKareeem/clawshot)'s own command line with the Seven
+Sages settings, from a temporary copy of your checkout with `patches/*.patch` applied. Your checkout is not changed.
+`UPSTREAM` pins the commit the patch was made for.
 
 ## Run
 
 ```sh
+# a real seed (mod folder), from your own game files
+python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder \
+  --clawshot /path/to/clawshot --romfs /path/to/your/romfs
+# fill and check only, no game files: writes spoiler.json, no mod
+python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder --clawshot /path/to/clawshot --logic-only
+# print the command and the kit
 python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder --dry-run
-CLAWSHOT_DIR=/path/to/clawshot OOT_ROMFS=/path/to/your/romfs \
-  python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder
 ```
 
-`--seed` takes a number or any text (the same text always gives the same seed). `--clawshot` and `--romfs` may be
-given instead of the environment variables. Clawshot needs its own dependencies (`zstandard`); with `uv` installed
-the wrapper runs Clawshot through `uv run --project <clawshot>`. Generation writes `<out>/romfs`, `<out>/spoiler.json`
-(Clawshot's) and `<out>/seven_sages.json` (sage, age, home, kit passed, kit not passed).
+`CLAWSHOT_DIR` and `OOT_ROMFS` can replace `--clawshot` and `--romfs`. `--seed` takes a number or any text. You need
+`git`, and either `uv` or a Python with Clawshot's dependency (`zstandard`). Besides Clawshot's `spoiler.json`, the
+output holds `seven_sages.json` (sage, age, home, kit passed and not passed).
 
-Every run prints the kit it passes and the kit it cannot pass. Nothing is dropped silently.
+## Settings
 
-## What is forced, and why
+`preset.toml` holds them; `PRESET.md` has the verdict on each of the 65 original ones. Songs anywhere, the nine
+excluded checks and the open forest have no override. The one addition to the original choices is Clawshot's `Gift`
+shuffle (gifts and songs): without it songs cannot move and the nine checks keep their vanilla items.
 
-- `--songs anywhere`: the sages who taught songs are gone (ticket 19).
-- `--exclude-locations` with the nine checks no sage can reach: Saria's song, Darunia's gift, the six Sheik songs and
-  the Light Arrows scene. Names come from `src/clawshot/data/world/*.toml` (the test checks them against a clone).
-- `--forest open`: Mido steps aside and the forest exit is open (ticket 60). Only added if the Clawshot in use lists
-  `open` for `--forest`. The original's `ClosedForest = Off` means the same thing.
-- No option changes these. The wrapper has no override flags, and the tests check that the forced options are present
-  and that `--skip`, `--songs song` and `--forest closed` never appear.
+## The patch
 
-## Kits
+`patches/0001-seven-sages-exclusions.patch` changes nothing unless checks are excluded:
 
-Each kit item is passed as a starting item where Clawshot's audited list (`generate/starting.py`) has it. Not passed:
-Deku Sticks and Deku Nuts (Clawshot offers only the bag capacity), Bombchu Bag (Darunia), Bunny Hood and Lens of Truth
-(Impa; masks and the Lens are refused), Gerudo Card (Nabooru). Starting age and place are not in Clawshot, so every
-seed starts as a normal child at the normal spawn; `sages.toml` records the age and home for the spoiler only.
+- Clawshot always leaves Darunia's gift vanilla (it is where child strength comes from), then refuses to exclude it.
+  The patch lets it move when it is excluded, so it holds junk. Logic never counts on a child finding the Goron's
+  Bracelet anywhere else, so child strength is in logic only through Darunia's own kit.
+- Clawshot's check of exclusions, run before it opens the game files, skipped the Scrub shuffle's own setup and
+  dropped its unmovable-gift list, and so refused seeds that could be filled ("no compatible capacity").
 
-## Known blockers (not faked around)
+## Known limits
 
-1. **The nine exclusions need game files.** Clawshot checks that an excluded check holds no progression. Those nine
-   checks keep their vanilla items unless a Gift shuffle moves them, and the Gift shuffle reads the romfs census
-   (`gifts.seed_setup`). Clawshot refuses the seed before any fill, with `Excluded locations still hold unshuffled
-   progression`. A logic-only run with the nine excluded refused all 35 sage seeds the same way.
-2. **Door of Time open conflicts with the Scrub shuffle.** Clawshot refuses `door_of_time = open` with the Chest, Shop,
-   Scrub and Token shuffles on, because of `age_return_guarantee`: the return kit needs Sarias Song and the Ocarina at
-   checks the adult cannot reach first, and Sarias Song is one of the nine. With Scrub off, the same door setting
-   passes the refusal and fills (one-seed diagnostic). Changing `age_return_guarantee` is a logic override Clawshot
-   allows, but nothing here turns it off; the choice belongs to the maintainers.
-3. **The Scrub shuffle fails the logic fill.** In a logic-only run without the nine exclusions, every one of the 35
-   sage seeds (5 per sage, 2 fill attempts each) failed with `no beatable fill`; the reasons seen include
-   `no reachable location for 'Buy Deku Nut (5)'` and `'Buy Half Milk'`. Chest, Chest+Shop and Chest+Token fill
-   (one seed each). The preset's Scrub shuffle is the setting to decide on.
-4. **Starting age and place**: not supported by Clawshot (its research list).
+- **No real seed has been made or played.** `--logic-only` uses an upper bound on which gifts can move (the game
+  files can only hold more of them vanilla), so a real run may still refuse or differ. Rewriting Darunia's gift is
+  untried in game.
+- **Age and home are not in the logic.** Clawshot cannot start elsewhere, so every seed is proven beatable for a
+  child at the normal spawn, not for an adult Rauru, Impa or Nabooru at their homes.
+- **Kits are partial.** Not passed: Deku Sticks and Nuts (Saria), Bombchu Bag (Darunia), Bunny Hood and Lens of Truth
+  (Impa), Gerudo Card (Nabooru). Something else has to give them.
+- **Tunics can still be found.** Darunia's Goron Tunic and Ruto's Zora Tunic each have a second copy that stays in
+  the world.
+- Ruto's open Zora's Fountain is not in the seed. Settings marked `missing` in `PRESET.md` are not applied.
 
-## Pulling Clawshot upstream changes
+## Updating the pin, and tests
 
-1. `git -C <clawshot> fetch origin` and check out the new commit in a scratch clone (do not edit the read-only clone).
-2. Update `commit` in `UPSTREAM`. Check that `--forest` still lists `open`, that the nine names still exist
-   (`CLAWSHOT_DIR=<clone> python -m pytest longshot/clawshot`), and that the kit names still exist.
-3. Re-run `SOH_PRESET=<original json> CLAWSHOT_DIR=<clone> python -m pytest longshot/clawshot`.
-4. Update `PRESET.md` for any option that changed.
-
-## Tests
+Change `commit` in `UPSTREAM`, rebase the patch if it no longer applies, then run the tests against the new checkout:
 
 ```sh
-python -m pytest -q longshot/clawshot/test_seven_sages.py                      # no game files, no clone
-CLAWSHOT_DIR=<clone> python -m pytest -q longshot/clawshot/test_seven_sages.py  # also checks names and flags
+python -m pytest -q longshot/clawshot/test_seven_sages.py    # no checkout needed; some tests skip
 CLAWSHOT_DIR=<clone> SOH_PRESET="<original json>" python -m pytest -q longshot/clawshot/test_seven_sages.py
 ```
-
-With a clone, the run needs the clone's dependencies (`uv` in that folder), since the kit-name test imports Clawshot.

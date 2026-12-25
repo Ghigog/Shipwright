@@ -1,50 +1,60 @@
 // A new Seven Sages save (#7, #11, #13). The sage is chosen once, the first time Link is in play on a save with none stored.
-// Later loads of that save bring him home once. The mod plays in its own save folder (mod.toml: saves = "separate").
-import { mapLoaded, state } from "longshot/game";
+// Later loads of that save bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
+import { mapLoaded, state, update } from "longshot/game";
 import player from "longshot/player";
 import settings from "longshot/settings";
 import { save } from "longshot/storage";
-import { goHome, setUp } from "./home.ts";
+import { bringHome } from "./home.ts";
 import { SAGES, type Sage } from "./sages.ts";
 import { applyWorld, worldFor, type Change } from "./world.ts";
 
-/** The save keys: the sage's id, and whether the world's changes were all taken. */
+/** Kept in the save: the sage's id, whether they have been set at home once, and whether the world's changes were taken. */
 const SAGE_KEY = "sage";
+const HOME_DONE_KEY = "homeDone";
 const WORLD_DONE_KEY = "worldDone";
 
-/** Set by a load, used by the first map after it: a load brings the sage home once, and no area change does. */
-let homePending = false;
-/** The world's changes not yet taken. Kept for the next map load, since they can only be written in play. */
-let todo: Change[] = [];
+/** True from a load until Link is first in play after it. */
+let justLoaded = true;
+let todo: Change[] | null = null;
 
 const inPlay = (): boolean => state().mode === "play" && player.state() !== null;
 
-const storedSage = (): Sage | null => SAGES.find((s) => s.id === save.get(SAGE_KEY)) ?? null;
-
-/** Takes the setting's sage for this save, and sets them up. The setting is read only here, never again for this save. */
-function choose(): void {
+/** The save's sage. On a new save, the one in the settings, which is read only then. */
+function sageOfSave(): Sage {
+  const stored = SAGES.find((s) => s.id === save.get(SAGE_KEY));
+  if (stored) return stored;
   const index = settings.get("sage");
   const sage = SAGES[typeof index === "number" ? index : 0] ?? SAGES[0];
   save.set(SAGE_KEY, sage.id);
-  void setUp(sage);
+  return sage;
+}
+
+function begin(): void {
+  const sage = sageOfSave();
+  // Once settled, a sage at the other age stays where the save is: their home may be another place then.
+  const settled = save.get(HOME_DONE_KEY) === true;
+  if (!settled || state().age === sage.age) bringHome(sage, () => save.set(HOME_DONE_KEY, true));
+  todo = save.get(WORLD_DONE_KEY) === true ? null : worldFor(sage);
+}
+
+function openWorld(): void {
+  if (!todo) return;
+  todo = applyWorld(todo);
+  if (todo.length > 0) return;
+  todo = null;
+  save.set(WORLD_DONE_KEY, true);
 }
 
 export function start(): void {
   save.loaded.on(() => {
-    homePending = save.has(SAGE_KEY);
-    todo = [];
+    justLoaded = true;
+    todo = null;
   });
-  mapLoaded.on(() => {
-    const home = homePending;
-    homePending = false;
-    if (!inPlay()) return;
-    if (!save.has(SAGE_KEY)) choose();
-    const sage = storedSage();
-    if (!sage) return;
-    if (home) void goHome(sage);
-    if (save.get(WORLD_DONE_KEY) !== true) {
-      todo = applyWorld(todo.length > 0 ? todo : worldFor(sage));
-      if (todo.length === 0) save.set(WORLD_DONE_KEY, true);
-    }
+  update.on(() => {
+    if (!justLoaded || !inPlay()) return;
+    justLoaded = false;
+    begin();
+    openWorld();
   });
+  mapLoaded.on(openWorld);
 }

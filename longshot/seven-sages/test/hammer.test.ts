@@ -50,7 +50,7 @@ export default {
     game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12, position: origin });
     tektite(game, "near", near);
     await game.frames(2);
-    bench(game).animate("Player", "HammerSide");
+    bench(game).animate("Player", "HammerAttackSide");
     await game.frames(60);
     assert.equal(bench(game).isFrozen("near"), false);
   },

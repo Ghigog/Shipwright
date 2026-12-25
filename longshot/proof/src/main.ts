@@ -6,7 +6,7 @@
 import { has } from "longshot";
 import type { Feature } from "longshot";
 import actors from "longshot/actors";
-import { after, mapLoaded, songPlayed, state } from "longshot/game";
+import { after, frame, mapLoaded, songPlayed, state } from "longshot/game";
 import log from "longshot/log";
 import player from "longshot/player";
 import { CHECKS, proof, runCheck } from "./checks.ts";
@@ -70,6 +70,14 @@ if (safeHas("actors.thrown")) {
 if (safeHas("game.songPlayed")) {
   songPlayed.on((e) => {
     proof("passive song", `${e.song} (${e.source}) on ${state().map}`);
+    // The modes the game goes through after a song: whether the tune, a puzzle's scene or the warp question counts as play.
+    let mode = "";
+    let seconds = 0;
+    const modes = frame.on(({ dt }) => {
+      seconds += dt;
+      if (state().mode !== mode) proof("passive mode", `+${seconds.toFixed(1)} s: ${(mode = state().mode)}`);
+      if (seconds > 15) modes.off();
+    });
     for (let s = 1; s <= 10; s++) {
       after(s, () => {
         const me = player.actor();

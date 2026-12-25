@@ -6,6 +6,15 @@ Clawshot is the upstream at the commit in `UPSTREAM`. Values are the original's 
 Verdicts: **matched** (a Clawshot option does the same, passed by the wrapper), **partial** (Clawshot does part of it),
 **missing** (no Clawshot option; listed, not passed), **not needed** (the value is off or already Clawshot's default).
 
+## Changes made so that it generates
+
+No original setting was dropped or changed. Two things differ from a plain translation:
+
+- **Added `--shuffle Gift`** (NPC gifts, songs, cutscene and boss rewards). Without it the songs cannot be shuffled and
+  the excluded checks keep their vanilla items, which Clawshot refuses. It also meets the original's songs anywhere.
+- **Patched Clawshot** (`patches/`, see README): the excluded Darunia's gift may move and so holds junk, and the
+  exclusion check matches what the seed really shuffles.
+
 Count: matched 13, partial 3, missing 43, not needed 6.
 
 | Setting | Value | Verdict | Clawshot | Note |
@@ -25,7 +34,7 @@ Count: matched 13, partial 3, missing 43, not needed 6.
 | `CompleteMaskQuest` | 0 | not needed | default `complete_mask_quest = false` | Vanilla mask quest is Clawshot's default |
 | `CuccosToReturn` | 1 | missing | - | no Clawshot option |
 | `DampeHint` | 1 | missing | - | NPC hint toggle; Clawshot has none |
-| `DoorOfTime` | 2 | matched | `--door-of-time open` | refused by Clawshot while Scrub is shuffled (age_return_guarantee); see README blocker 2 |
+| `DoorOfTime` | 2 | matched | `--door-of-time open` | needs songs to be able to move (`Gift`), so the return kit can get Saria's Song |
 | `EnableBombchuDrops` | 1 | missing | - | no Clawshot option |
 | `FortressCarpenters` | 1 | matched | `--gerudo-fortress fast` | experimental; one rescue, passed on Longshot 3.2.0 |
 | `FrogsHint` | 1 | missing | - | NPC hint toggle; Clawshot has none |
@@ -61,8 +70,8 @@ Count: matched 13, partial 3, missing 43, not needed 6.
 | `ShuffleMerchants` | 1 | missing | - | Bean Merchant only; Clawshot's `--expensive-merchants shuffle` covers Medigoron, Granny and the carpet seller, a different set |
 | `ShuffleOcarinas` | 1 | missing | - | no Clawshot ocarina shuffle option |
 | `ShufflePots` | 3 | missing | - | not in Clawshot (ticket 18) |
-| `ShuffleScrubs` | 2 | partial | `--shuffle Scrub` | Clawshot shuffles the four one-time scrub families only; repeat sales stay put. With this on, the logic fill fails (README blocker 3) |
-| `ShuffleSongs` | 3 | matched | `--songs anywhere` | forced for Seven Sages |
+| `ShuffleScrubs` | 2 | partial | `--shuffle Scrub` | Clawshot shuffles the four one-time scrub families only; repeat sales stay put |
+| `ShuffleSongs` | 3 | matched | `--shuffle Gift --songs anywhere` | forced for Seven Sages; `--songs` alone moves nothing, songs move with the `Gift` shuffle |
 | `ShuffleTokens` | 3 | matched | `--shuffle Token` | all 100 Gold Skulltulas; needs Chest, which is on |
 | `ShuffleWeirdEgg` | 2 | missing | - | Clawshot's trade shuffle is child Cucco/Letter only |
 | `StartingAge` | 1 | missing | - | Clawshot cannot start in another age (ticket 20); every seed starts as a child |

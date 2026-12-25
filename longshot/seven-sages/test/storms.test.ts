@@ -8,7 +8,7 @@ export default {
     game.playSong("songOfStorms");
     await game.frames(66);
     assert.equal(game.flag("PlayerStatus.MP"), 0, "paid");
-    await game.frames(30 * 25, { dt: 1 / 30 });
+    await game.frames(30 * 185, { dt: 1 / 30 });
     assert.equal(game.flag("PlayerStatus.MP"), 240, "full, never past the meter");
   },
   "with too little magic nothing happens": async (game, assert) => {

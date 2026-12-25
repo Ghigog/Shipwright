@@ -11,7 +11,6 @@ entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
 permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "ui.hud", "navi"]
-claims = ["items.prices"]
 
 [game]
 builds = ["*"]

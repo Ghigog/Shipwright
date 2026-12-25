@@ -4,12 +4,11 @@ import { meter, setMagic } from "../core/magic.ts";
 import { onFreeSong } from "../core/songs.ts";
 
 /** Seconds a full refill takes. */
-const SECONDS = 20;
+const SECONDS = 180;
 
 const refill = drip((amount) => {
   const m = meter();
-  if (!m || m.current >= m.max) return refill.stop();
-  setMagic(m.current + amount);
+  if (m && m.current < m.max) setMagic(m.current + amount);
 });
 
 export function start(): void {

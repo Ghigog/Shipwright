@@ -1,6 +1,6 @@
 // When a song counts as played freely, and when a warp was turned down. Every song effect hangs off these two.
 import actors from "longshot/actors";
-import { after, mapLoading, songPlayed, state } from "longshot/game";
+import { frame, songPlayed, state } from "longshot/game";
 import type { Song, Subscription } from "longshot";
 import player from "longshot/player";
 import { supports } from "./log.ts";
@@ -37,29 +37,36 @@ export function playedForSomething(song: Song): boolean {
   });
 }
 
-/** Seconds of play to wait after a song, so a puzzle's cutscene or a load has begun if there is going to be one. */
+/** Seconds of play to wait after a song, so a puzzle's scene or a load has begun if there is going to be one. */
 const SETTLE = 1;
+/** A scene that starts with the song and lasts longer than this many seconds is a puzzle's answer, not the tune playing. */
+const LONGEST_TUNE = 8;
 
-let pending: Subscription[] = [];
+let watch: Subscription | null = null;
 const cancel = (): void => {
-  for (const s of pending) s.off();
-  pending = [];
+  watch?.off();
+  watch = null;
 };
 
-/** Runs `then` after `seconds` of play, unless a map load or another song comes first. */
-function settle(seconds: number, then: () => void): void {
+/** Runs `then` once Link has been in play for a moment, unless a scene, a load or another song comes first. */
+function settle(then: () => void): void {
   cancel();
-  let mode = "play";
-  // game.after only counts time in play, so a movie seen meanwhile means the song started a scene
-  const watch = mapLoading.on(cancel);
-  pending = [
-    watch,
-    after(seconds / 2, () => (mode = state().mode)),
-    after(seconds, () => {
+  let played = 0;
+  let scene = 0;
+  // (every frame, not game.after or game.update: those stand still in a scene, and would never see it)
+  watch = frame.on(({ dt }) => {
+    const { mode } = state();
+    if (mode === "movie") {
+      scene += dt;
+      if (played > 0 || scene > LONGEST_TUNE) cancel();
+    } else if (mode === "loading" || mode === "title") cancel();
+    else if (mode === "play") {
+      played += dt;
+      if (played < SETTLE) return;
       cancel();
-      if (mode === "play" && state().mode === "play") then();
-    }),
-  ];
+      then();
+    }
+  });
 }
 
 /** Pays for a song and runs its effect, when it was played freely. */
@@ -68,7 +75,7 @@ export function onFreeSong(song: Song, effect: () => void, cost = SONG_COST): vo
   songPlayed.on(
     () => {
       if (playedForSomething(song)) return;
-      settle(SETTLE, () => {
+      settle(() => {
         if (spend(cost)) effect();
       });
     },
