@@ -491,6 +491,7 @@ export class FakeGame {
         setEquipment: (slot, item) => (game.setEquipment(slot, item), true),
         checked: ev.checked, granted: ev.granted, equipmentChanged: ev.equipmentChanged, checksReset: ev.checksReset,
       },
+      "longshot/navi": { lines: () => ["Attention_00"], say: () => true },
       "longshot/storage": { global: this.#stores.global, profile: this.#stores.profile,
         save: Object.assign(this.#stores.save, { slot: () => game.#slot, loaded: ev.saveLoaded }) },
       "longshot/log": { debug: level("debug"), info: level("info"), warn: level("warn"), error: level("error") },

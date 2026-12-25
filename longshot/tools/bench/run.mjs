@@ -12,6 +12,10 @@ const only = process.argv[3] ?? "";
 const pads = Object.fromEntries(readFileSync(resolve(mod, "mod.toml"), "utf8").split("[[settings]]").slice(1)
   .map((t) => [/^id = "(.*)"/m.exec(t)?.[1], /^pad = "(\w+)"/m.exec(t)?.[1]]).filter(([, pad]) => pad));
 const permissions = (/^permissions = \[(.*)\]/m.exec(readFileSync(resolve(mod, "mod.toml"), "utf8"))?.[1].match(/[\w.]+/g)) ?? [];
+// Longshot has static imports only: import() throws in the game, so it fails here too (types may still use it).
+for (const f of readdirSync(resolve(mod, "src"), { recursive: true }).filter((f) => f.endsWith(".ts"))) {
+  assert.ok(!/\bawait import\(|\bimport\([^)]*\)\.then/.test(readFileSync(resolve(mod, "src", f), "utf8")), `${f} uses import(), which Longshot does not have`);
+}
 const NAMES = Object.keys(new FakeGame().modules);
 
 // Each test gets its own game and its own copy of the mod: the run's number rides on every address.

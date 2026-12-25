@@ -1,17 +1,18 @@
-// The checks, one per F8 press, in order. Each logs its results as PROOF lines and says in a notice what to look at.
+// The checks, one per F7 press, in order. Each logs its results as PROOF lines and says in a notice what to look at.
 // A check that cannot run yet (no enemy near, no torch) returns the reason, and the same press can be made again.
 
 import type { ActorDamage, ActorEvent, ActorInfo, Rule } from "longshot";
 import actors from "longshot/actors";
 import { after, flagsChanged } from "longshot/game";
 import log from "longshot/log";
+import naviVoice from "longshot/navi";
 import player from "longshot/player";
 import rules from "longshot/rules";
 import { notify } from "longshot/ui";
 import world from "longshot/world";
 
 const NO_LINK = "Link is not in play yet. Load a save and walk onto a field first.";
-const NO_ENEMY = "No enemy within 15 m. Walk up to an ordinary field enemy, then press F8 again.";
+const NO_ENEMY = "No enemy within 15 m. Walk up to an ordinary field enemy, then press F7 again.";
 
 /** The bomb's actor file, as the API's own notes name its type. Unconfirmed as a spawn: the log line shows what it made. */
 const BOMB = "Weapon_Bomb";
@@ -197,7 +198,7 @@ async function torch(): Promise<string | void> {
   const near = actors
     .list({ near: { position: me.position, within: 10 }, nearest: true })
     .filter((a) => TORCH.test(a.file));
-  if (near.length === 0) return "No torch within 10 m. Walk up to a torch, then press F8 again.";
+  if (near.length === 0) return "No torch within 10 m. Walk up to a torch, then press F7 again.";
   const torches = near.slice(0, 8);
   for (const t of torches) {
     let materials = "?";
@@ -251,17 +252,10 @@ async function prices(): Promise<string | void> {
 
 /** 9. navi.say: one of Navi's lines, if this build has her voice. */
 async function navi(): Promise<string | void> {
-  let mod: typeof import("longshot/navi").default;
-  try {
-    mod = (await import("longshot/navi")).default;
-  } catch (e) {
-    proof("navi.say", `longshot/navi did not load here: ${(e as Error).message}`);
-    return;
-  }
-  const lines = mod.lines();
+  const lines = naviVoice.lines();
   const line = lines.includes("Attention_00") ? "Attention_00" : lines[0];
   if (!line) return proof("navi.say", "the game has no lines to say");
-  proof("navi.say", `${line} -> ${raw(() => mod.say(line))}`);
+  proof("navi.say", `${line} -> ${raw(() => naviVoice.say(line))}`);
   notify(`Navi should speak (line ${line}). Listen for her voice.`, { key: "proof", seconds: 6 });
 }
 

@@ -1,5 +1,5 @@
 // Seven Sages proof: a test mod that checks in the game the Longshot features the Seven Sages port depends on.
-// F8 runs the next check and its notice says what to look at; F9 repeats the last one. Every result is a log line
+// F7 runs the next check and its notice says what to look at; F10 repeats the last one. Every result is a log line
 // "PROOF <name>: <result>" (diagnostics/logs/longshot_log.txt). Passive logs run all along: new Link animations, the
 // songs played with Link's movement after each, new actors near Link, and the thrown actors.
 
@@ -7,6 +7,7 @@ import { has } from "longshot";
 import type { Feature } from "longshot";
 import actors from "longshot/actors";
 import { after, frame, mapLoaded, songPlayed, state } from "longshot/game";
+import input from "longshot/input";
 import log from "longshot/log";
 import player from "longshot/player";
 import { CHECKS, proof, runCheck } from "./checks.ts";
@@ -121,7 +122,7 @@ async function press(): Promise<void> {
   try {
     if (next >= CHECKS.length) {
       next = 0;
-      proof("checks", "all have run; the next F8 starts again at the first");
+      proof("checks", "all have run; the next F7 starts again at the first");
       return;
     }
     const i = next;
@@ -137,7 +138,7 @@ async function press(): Promise<void> {
 async function repeat(): Promise<void> {
   if (busy) return;
   if (last < 0) {
-    proof("repeat", "nothing has run yet: press F8 first");
+    proof("repeat", "nothing has run yet: press F7 first");
     return;
   }
   busy = true;
@@ -148,12 +149,11 @@ async function repeat(): Promise<void> {
   }
 }
 
-async function bindKeys(): Promise<void> {
+function bindKeys(): void {
   if (!safeHas("input.action")) {
     proof("keys", "this build has no input.action: the checks can't be started by key");
     return;
   }
-  const input = await import("longshot/input");
   input.action("check").pressed.on(() => void press());
   input.action("repeat").pressed.on(() => void repeat());
   const tell = (what: string) => (e: Error) => proof(what, `failed: ${e.message}`);
@@ -166,4 +166,4 @@ async function bindKeys(): Promise<void> {
 
 const missing = FEATURES.filter((f) => !safeHas(f));
 log.info(`PROOF started: ${CHECKS.length} checks; features missing: ${missing.join(", ") || "none"}`);
-void bindKeys().catch((e: Error) => log.warn(`PROOF keys: ${e.name}: ${e.message}`));
+bindKeys();

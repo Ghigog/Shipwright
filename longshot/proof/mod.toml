@@ -2,7 +2,7 @@
 id = "ghigog/seven-sages-proof"
 name = "Seven Sages proof"
 version = "0.1.0"
-description = "Test mod: checks in the game the Longshot features the Seven Sages port relies on. F8 runs the next check, F9 repeats the last; results go to the log as PROOF lines."
+description = "Test mod: checks in the game the Longshot features the Seven Sages port relies on. F7 runs the next check, F10 repeats the last; results go to the log as PROOF lines."
 author = "Ghigog"
 license = "GPL-3.0-or-later"
 api = "0.1"
@@ -19,33 +19,33 @@ builds = ["*"]
 id = "check"
 type = "keybind"
 label = "Run the next check"
-default = "F8"
+default = "F7"
 help = "Runs the next check of the list and says in a notice what to look at. Results go to the log as PROOF lines."
 
 [[settings]]
 id = "repeat"
 type = "keybind"
 label = "Repeat the last check"
-default = "F9"
+default = "F10"
 help = "Runs the last check again."
 
 [[settings]]
 id = "kit"
 type = "keybind"
 label = "Give the test kit"
-default = "F7"
+default = "F3"
 help = "Gives the items the checks need, and fills hearts and magic."
 
 [[settings]]
 id = "place"
 type = "keybind"
 label = "Go to the next place"
-default = "F6"
+default = "F4"
 help = "Takes Link to Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
 
 [[settings]]
 id = "age"
 type = "keybind"
 label = "Switch age"
-default = "F5"
+default = "F12"
 help = "Makes Link the child or the adult."
