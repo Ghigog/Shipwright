@@ -1,0 +1,56 @@
+// Runs a mod's tests on the small fake game: node longshot/tools/bench/run.mjs [mod folder] [part of a test file's name]
+import assert from "node:assert";
+import { existsSync, readdirSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { FakeGame } from "./fake.mjs";
+
+const mod = resolve(process.argv[2] ?? new URL("../../seven-sages", import.meta.url).pathname);
+const only = process.argv[3] ?? "";
+const NAMES = Object.keys(new FakeGame().modules);
+
+// Each test gets its own game and its own copy of the mod: the run's number rides on every address.
+registerHooks({
+  resolve(name, context, next) {
+    const run = /[?&]run=(\d+)/.exec(context.parentURL ?? "")?.[1];
+    if (NAMES.includes(name)) return { url: `fake:${name}?run=${run}`, shortCircuit: true };
+    const found = next(name, context);
+    return run && name.startsWith(".") ? { ...found, url: `${found.url}?run=${run}` } : found;
+  },
+  load(url, context, next) {
+    if (!url.startsWith("fake:")) return next(url, context);
+    const [name, run] = url.slice(5).split("?run=");
+    const from = `globalThis.__games[${run}].modules[${JSON.stringify(name)}]`;
+    const keys = Object.keys(games[run].modules[name]).filter((k) => k !== "default");
+    const source = `const m = ${from};\nexport default m.default;\n${keys.map((k) => `export const ${k} = m[${JSON.stringify(k)}];`).join("\n")}`;
+    return { format: "module", source, shortCircuit: true };
+  },
+});
+const games = (globalThis.__games = []);
+
+let failed = 0;
+let passed = 0;
+const files = readdirSync(resolve(mod, "test")).filter((f) => f.endsWith(".test.ts") && f.includes(only));
+for (const file of files.sort()) {
+  const tests = (await import(pathToFileURL(resolve(mod, "test", file)).href)).default;
+  for (const [name, spec] of Object.entries(tests)) {
+    const { run, skip } = typeof spec === "function" ? { run: spec } : spec;
+    if (skip) continue;
+    const game = new FakeGame();
+    games.push(game);
+    try {
+      const entry = resolve(mod, "src/main.ts");
+      assert.ok(existsSync(entry), `${entry} is missing`);
+      await import(`${pathToFileURL(entry).href}?run=${games.length - 1}`);
+      await run(game, assert);
+      if (game.faults.length) throw game.faults[0];
+      passed++;
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${file}: ${name}\n  ${e.stack}\n  log: ${game.logs.slice(-6).map((l) => l.text).join("\n       ")}`);
+    }
+  }
+}
+console.log(`${passed} passed, ${failed} failed`);
+process.exitCode = failed ? 1 : 0;

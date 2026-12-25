@@ -1,0 +1,16 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "ghigog/seven-sages"
+name = "Seven Sages"
+version = "0.1.0"
+description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
+author = "Ghigog"
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+saves = "separate"
+multiplayer = "all"
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "items.read", "items.grant", "ui.hud", "gfx.world", "storage"]
+
+[game]
+builds = ["*"]
