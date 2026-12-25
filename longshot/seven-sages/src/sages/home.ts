@@ -21,8 +21,11 @@ const cancel = (): void => {
   timer = null;
 };
 
-/** Gets the sage to their age and home, over as many maps and tries as it takes, then calls `done`. */
-export function bringHome(sage: Sage, done: () => void): void {
+/**
+ * Gets the sage to their age and home, over as many maps and tries as it takes, then calls `done`. With `reloadAt`, Link
+ * keeps his age and goes to that place instead (a load at the other age, #12).
+ */
+export function bringHome(sage: Sage, done: () => void, reloadAt: string | null = null): void {
   cancel();
   let tries = 0;
   let arrived = "";
@@ -55,7 +58,8 @@ export function bringHome(sage: Sage, done: () => void): void {
   };
   const look = (): void => {
     if (goal !== null && arrived === goal) {
-      if (sage.spot) player.setPosition(sage.spot);
+      // (the spot is the home's; a reload place has none of its own yet)
+      if (sage.spot && reloadAt === null) player.setPosition(sage.spot);
       stop();
       return done();
     }
@@ -64,11 +68,13 @@ export function bringHome(sage: Sage, done: () => void): void {
       return stop();
     }
     wait(AGAIN);
-    if (state().age !== sage.age) void ask(`becoming ${sage.age}`, player.setAge(sage.age));
-    else
-      void ask(`travelling to ${sage.home}`, world.travel(sage.home)).then((answer) => {
+    if (reloadAt === null && state().age !== sage.age) void ask(`becoming ${sage.age}`, player.setAge(sage.age));
+    else {
+      const place = reloadAt ?? sage.home;
+      void ask(`travelling to ${place}`, world.travel(place)).then((answer) => {
         if (answer?.done) goal = answer.map;
       });
+    }
   };
   wait(FIRST);
 }

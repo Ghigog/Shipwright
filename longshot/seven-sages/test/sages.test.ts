@@ -12,6 +12,16 @@ const worldState = (game: FakeGame, name: string): boolean | null =>
 const load = (game: FakeGame, slot: number): void => void (game as unknown as { loadSlot(n: number): void }).loadSlot(slot);
 const seconds = (game: FakeGame, n: number): Promise<unknown> => game.frames(n * 30, { dt: 1 / 30 });
 
+interface Drawn {
+  props?: { label?: string; onPress?: () => void; children?: unknown[] };
+}
+/** Presses the drawn control with this label, as a player would. (Bench only.) */
+const pressLabel = (node: unknown, label: string): boolean => {
+  const { props } = (node ?? {}) as Drawn;
+  if (props?.label === label && props.onPress) return props.onPress(), true;
+  return (props?.children ?? []).flat().some((c) => pressLabel(c, label));
+};
+
 export default {
   "a new save makes Link the sage's age and takes him home, once": async (game, assert) => {
     pick(game, 4);
@@ -61,6 +71,7 @@ export default {
     assert.ok(!travels(game).includes("Graveyard"));
   },
   "Mido and the west gate are open from the start, and only written once": async (game, assert) => {
+    pick(game, 0);
     game.setFlag(MIDO, 1).setFlag(WEST_GATE, 0);
     game.enterMap("KokiriForest_Child");
     await game.frames(5);
@@ -83,5 +94,50 @@ export default {
     await seconds(game, 20);
     assert.equal(game.flag(MIDO), 1);
     assert.equal(travels(game).length, 0);
+  },
+  "Ask me holds the game still until a sage is confirmed on the screen": async (game, assert) => {
+    pick(game, 7);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 20);
+    const bench = game as unknown as { held: boolean; mounted: { element: unknown; isMounted: boolean }[] };
+    assert.ok(bench.held, "held still");
+    assert.equal(game.grants.length, 0, "nothing given before the choice");
+    assert.deepEqual(travels(game), []);
+    pressLabel(bench.mounted[0].element, "Impa");
+    pressLabel(bench.mounted[0].element, "Confirm Impa");
+    await seconds(game, 40);
+    assert.ok(!bench.held && !bench.mounted[0].isMounted, "the screen is gone and the game runs");
+    assert.deepEqual(travels(game), ["Graveyard"]);
+    assert.ok(game.grants.some((g) => g.item === "Item_Hookshot"), "Impa's kit");
+  },
+  "loading another save while the screen is up asks again for that save": async (game, assert) => {
+    pick(game, 7);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 2);
+    load(game, 1);
+    await seconds(game, 2);
+    const { mounted } = game as unknown as { mounted: { element: unknown; isMounted: boolean }[] };
+    assert.deepEqual(mounted.map((m) => m.isMounted), [false, true], "the old screen closed, a new one open");
+  },
+  "loading Zelda at the adult age sends her to the castle grounds, and keeps her age": async (game, assert) => {
+    pick(game, 6);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 40);
+    assert.deepEqual(travels(game), ["Hyrule Castle"]);
+    load(game, 0);
+    game.enterMap("Hyrule Field", { age: "adult" });
+    await seconds(game, 40);
+    assert.deepEqual(travels(game), ["Hyrule Castle", "Hyrule Castle"], "sent to the castle again");
+    assert.equal(game.state().age, "adult", "no age change");
+  },
+  "at the other age, Darunia is left where the save is": async (game, assert) => {
+    pick(game, 2);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 40);
+    assert.deepEqual(travels(game), ["Goron City"]);
+    load(game, 0);
+    game.enterMap("Hyrule Field", { age: "adult" });
+    await seconds(game, 40);
+    assert.deepEqual(travels(game), ["Goron City"], "no trip at the other age");
   },
 } satisfies Tests;

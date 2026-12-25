@@ -1,6 +1,6 @@
 // Runs a mod's tests on the small fake game: node longshot/tools/bench/run.mjs [mod folder] [part of a test file's name]
 import assert from "node:assert";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,6 +8,10 @@ import { FakeGame } from "./fake.mjs";
 
 const mod = resolve(process.argv[2] ?? new URL("../../seven-sages", import.meta.url).pathname);
 const only = process.argv[3] ?? "";
+/** Each keybind setting's controller button, by its id. */
+const pads = Object.fromEntries(readFileSync(resolve(mod, "mod.toml"), "utf8").split("[[settings]]").slice(1)
+  .map((t) => [/^id = "(.*)"/m.exec(t)?.[1], /^pad = "(\w+)"/m.exec(t)?.[1]]).filter(([, pad]) => pad));
+const permissions = (/^permissions = \[(.*)\]/m.exec(readFileSync(resolve(mod, "mod.toml"), "utf8"))?.[1].match(/[\w.]+/g)) ?? [];
 const NAMES = Object.keys(new FakeGame().modules);
 
 // Each test gets its own game and its own copy of the mod: the run's number rides on every address.
@@ -30,14 +34,20 @@ registerHooks({
 const games = (globalThis.__games = []);
 
 let failed = 0;
+let skipped = 0;
 let passed = 0;
 const files = readdirSync(resolve(mod, "test")).filter((f) => f.endsWith(".test.ts") && f.includes(only));
 for (const file of files.sort()) {
   const tests = (await import(pathToFileURL(resolve(mod, "test", file)).href)).default;
   for (const [name, spec] of Object.entries(tests)) {
     const { run, skip } = typeof spec === "function" ? { run: spec } : spec;
-    if (skip) continue;
+    if (skip) {
+      skipped++;
+      continue;
+    }
     const game = new FakeGame();
+    game.pads = pads;
+    game.permissions = permissions;
     games.push(game);
     try {
       const entry = resolve(mod, "src/main.ts");
@@ -52,5 +62,5 @@ for (const file of files.sort()) {
     }
   }
 }
-console.log(`${passed} passed, ${failed} failed`);
+console.log(`${passed} passed, ${failed} failed, ${skipped} skipped`);
 process.exitCode = failed ? 1 : 0;

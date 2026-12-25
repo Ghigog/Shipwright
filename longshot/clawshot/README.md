@@ -36,6 +36,31 @@ shuffle (gifts and songs): without it songs cannot move and the nine checks keep
 - Clawshot's check of exclusions, run before it opens the game files, skipped the Scrub shuffle's own setup and
   dropped its unmovable-gift list, and so refused seeds that could be filled ("no compatible capacity").
 
+`patches/0002-chests-first.patch` (ticket 21) adds a chest-first step to Clawshot's fill. The wrapper turns it on; set
+`CLAWSHOT_CHEST_FIRST=0` for the stock fill. With it on:
+
+- Important items (progression) take reachable empty chests first. One name in eight is held back: it skips that step
+  and prefers any other reachable spot, and takes a chest only when none is reachable.
+- Priority items take the chests that are left, before junk. Junk fills the non-chest spots first.
+- A chest-first attempt that fails is filled again the stock way for that attempt, so the flag never makes a seed
+  unfillable that stock fills. `--logic-only` prints how often that happened (`fallbacks`).
+- Beatability is still checked by Clawshot's own logic. The flag is not part of the `CS1` settings string, and stock
+  Clawshot knows nothing of it, so a seed is reproduced only through this wrapper with the same flag. `seven_sages.json`
+  records it as `chest_first`.
+- Some chests still hold junk (about 8 to 16 of 179, against about 31 in a stock fill): ammunition, capacity upgrades and
+  200-rupee gifts are placed by Clawshot's own earlier steps, before the chest-first one.
+- The cited original (`fill.cpp` in the Shipwright checkout) has no chest-first code, so the rule follows ticket 21's text.
+
+`--logic-only` prints a `chest counts:` line: chests, chests holding junk (neither progression nor priority), important
+items, and important items outside chests (over the shuffled locations).
+
+`patches/0003-chest-size.patch` (ticket 22) adds `clawshot/patch/chest_size.py`: a big chest for important items,
+Heart Containers, Double Defense and bottles, a small one otherwise. **It is OFF: nothing calls it.** A chest's size is
+its actor name (`Obj_TBox_A_01` small, `Obj_TBox_A_02` big, `clawshot/chest_openings.py`), and the opening event and
+the dungeon-item grant follow that name (`source_for`; `plan.py` refuses a small chest for any dungeon item but a small
+key). So a swap is more than the name, and whether the swapped chest opens and counts correctly needs the game files.
+It is unit-tested on made-up records only. Wiring it into `plan.py` waits for that check.
+
 ## Known limits
 
 - **No real seed has been made or played.** `--logic-only` uses an upper bound on which gifts can move (the game

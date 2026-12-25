@@ -1,0 +1,274 @@
+diff --git a/src/clawshot/generate/fill.py b/src/clawshot/generate/fill.py
+index a07c3b9..18d2111 100644
+--- a/src/clawshot/generate/fill.py
++++ b/src/clawshot/generate/fill.py
+@@ -11,6 +11,7 @@ where swaps can repair their dependencies. A stage assumes only later reachable
+ import base64
+ import binascii
+ import json
++import os
+ import random
+ import tomllib
+ import zlib
+@@ -121,6 +122,10 @@ a world pickup of ammo is screened as the Skulltula's; Deku Nuts stay exempt by
+ Bombchus are screened at every location (D25)."""
+ STAGE_ATTEMPTS = 15
+ """Tries of a stage placed on its own before the fill fails (``Fill.fill_ownworld_restrictive``'s ``attempts``)."""
++CHEST_FIRST_ENV = "CLAWSHOT_CHEST_FIRST"
++"""``1`` turns on the chest-first stage (ticket 21). Off otherwise, so stock fills keep their bytes."""
++CHEST_HELD_BACK_ODDS = 8
++"""One important item name in this many is held back from every chest, for people and other spots."""
+ 
+ 
+ class FillError(RuntimeError):
+@@ -669,6 +674,9 @@ def _fill_restrictive(
+             chests = sum(name in useful for name in locations)
+             if chests <= later_bound + sum(name in bound for name in items):
+                 candidates.sort(key=lambda name: name in useful)
++        held_back = world.settings.get("chest_held_back", {}).get(item)
++        if held_back:
++            candidates.sort(key=lambda name: name in held_back)  # any other spot before a chest
+         spot = next((name for name in candidates if search.can_access(world.locations[name])), None)
+         if spot is not None:
+             locations.remove(spot)
+@@ -1309,8 +1317,117 @@ def _fill_token_filler(
+     locations[:] = [name for name in locations if name not in placements]
+ 
+ 
++def chest_first_enabled() -> bool:
++    return os.environ.get(CHEST_FIRST_ENV) == "1"
++
++
++def _fill_chests_first(
++    world: World,
++    settings: Settings,
++    rng: random.Random,
++    placements: dict[str, str],
++    locations: list[str],
++    items: list[str],
++    shop_refills: int,
++) -> tuple[World, int]:
++    """Important items claim chests first (ticket 21). One name in :data:`CHEST_HELD_BACK_ODDS` is held back for people
++    and other spots: it skips this step and, later, prefers any other reachable spot (``chest_held_back``, read by
++    :func:`_fill_restrictive`). The rest each take a reachable empty chest that may hold them. An item no chest takes
++    stays in ``items`` for the progression stage, which places it like any other.
++
++    A preference, not a screen: a held item still takes a chest when no other spot is reachable, so holding items back
++    never makes a seed unfillable. The decision is per name, since :func:`allowed` screens by name."""
++    chest_names = frozenset(name for name, loc in world.locations.items() if loc.type == "Chest")
++    held = {name for name in dict.fromkeys(items) if rng.randrange(CHEST_HELD_BACK_ODDS) == 0}
++    if held:
++        preference = {name: chest_names for name in held}
++        world = replace(world, settings={**world.settings, "chest_held_back": preference})
++    for item in [item for item in items if item not in held]:
++        chests = [name for name in locations if world.locations[name].type == "Chest"]
++        # As the progression stage: the spot must be reachable while every other important item is still to come.
++        others = list(items)
++        others.remove(item)
++        try:
++            shop_refills = _fill_restrictive(
++                world, settings, rng, placements, chests, [item], others, shop_refills, "chests first"
++            )
++        except FillError:
++            continue  # no reachable chest takes it: the progression stage places it
++        locations[:] = [name for name in locations if name not in placements]
++        items.remove(item)
++    return world, shop_refills
++
++
++def _fill_where_allowed(
++    world: World,
++    settings: Settings,
++    rng: random.Random,
++    placements: dict[str, str],
++    locations: list[str],
++    items: list[str],
++    shop_refills: int,
++) -> int:
++    """Each of ``items`` takes an empty location from ``locations`` that ``allowed`` admits, if one is left. Unlike
++    :func:`_fill_restrictive_fast` an item with no such location is skipped, not a reason to stop: the items after it
++    still get their chance. Placed items leave ``items``; the rest stay for the next step."""
++    for item in list(items):
++        rng.shuffle(locations)
++        spot = next((name for name in locations if allowed(world, settings, name, item)), None)
++        if spot is None:
++            continue
++        placements[spot] = item
++        locations.remove(spot)
++        items.remove(item)
++        shop_refills -= _is_shop_refill(settings, item)
++    return shop_refills
++
++
++def _fill_by_chests(
++    world: World,
++    settings: Settings,
++    rng: random.Random,
++    placements: dict[str, str],
++    locations: list[str],
++    items: list[str],
++    shop_refills: int,
++    chests_first: bool,
++) -> int:
++    """Better items take chests before the other spots (``chests_first``); junk takes the other spots before chests
++    (ticket 21)."""
++    chests = [name for name in locations if world.locations[name].type == "Chest"]
++    others = [name for name in locations if world.locations[name].type != "Chest"]
++    first = chests if chests_first else others
++    shop_refills = _fill_where_allowed(world, settings, rng, placements, first, items, shop_refills)
++    locations[:] = [name for name in locations if name not in placements]
++    return _fill_where_allowed(world, settings, rng, placements, locations, items, shop_refills)
++
++
++CHEST_FIRST_FALLBACKS = 0
++"""Attempts whose chest-first fill failed and were filled again the stock way (ticket 21), counted for the report."""
++
++
+ def fill(
+     world: World, settings: Settings, rng: random.Random, vanilla: Mapping[str, str] | None = None
++) -> dict[str, str]:
++    """:func:`_fill` with chest-first when it is on. If that fails, the same attempt is filled the stock way, so
++    chest-first never makes a seed unfillable that the stock fill would fill (the seed's rng moves on, as it does on
++    any failed attempt, so the same seed still gives the same result)."""
++    global CHEST_FIRST_FALLBACKS
++    if chest_first_enabled():
++        try:
++            return _fill(world, settings, rng, vanilla, chests_first=True)
++        except FillError:
++            CHEST_FIRST_FALLBACKS += 1
++    return _fill(world, settings, rng, vanilla, chests_first=False)
++
++
++def _fill(
++    world: World,
++    settings: Settings,
++    rng: random.Random,
++    vanilla: Mapping[str, str] | None = None,
++    *,
++    chests_first: bool,
+ ) -> dict[str, str]:
+     """Place the vanilla items of the shuffled locations. Returns every placement: the shuffled locations and the
+     locations that keep their vanilla item, in world order.
+@@ -1363,6 +1480,8 @@ def fill(
+     )
+     _fill_bomb_ammo(world, settings, rng, placements, locations, unrestricted)
+     progression = [item for item in unrestricted if world.items[item].progression]
++    if chests_first:
++        world, shop_refills = _fill_chests_first(world, settings, rng, placements, locations, progression, shop_refills)
+     # Tokens held to chests and Skulltulas go first, while those are still reachable everywhere: placed in seeded
+     # order among the rest, the last copies found every reachable chest and Skulltula taken by earlier copies, with
+     # only gifts, songs and scrubs left to them (round 20: 4 of 9 failed first attempts of 200 broad seeds).
+@@ -1375,7 +1494,23 @@ def fill(
+     _fill_token_filler(world, settings, rng, placements, locations, filler)
+     priority = [item for item in filler if world.items[item].priority]
+     rest = [item for item in filler if not world.items[item].priority]
+-    if any(world.locations[name].type == "Shop" for name in shuffled):
++    if chests_first:
++        # Priority items take chests before junk, and junk keeps out of chests while another spot is empty (ticket 21).
++        # Native shop displays stay off chests: they take shop shelves first, as in the stock fill.
++        native = world.settings.get("native_shop_items", ())
++        better = [item for item in priority if item not in native]
++        shop_refills = _fill_by_chests(world, settings, rng, placements, locations, better, shop_refills, True)
++        # Native shop items take their shelves before the junk does: some shelves take nothing else, and a shelf left over
++        # with no item for it would fail the fill.
++        left = [*better, *(item for item in priority if item in native), *rest]
++        shelves = [name for name in locations if world.locations[name].type == "Shop"]
++        shown = [item for item in left if item in native]
++        shop_refills = _fill_where_allowed(world, settings, rng, placements, shelves, shown, shop_refills)
++        locations[:] = [name for name in locations if name not in placements]
++        left = [*(item for item in left if item not in native), *shown]
++        shop_refills = _fill_by_chests(world, settings, rng, placements, locations, left, shop_refills, False)
++        priority, rest = left, []  # what no spot may take is reported below, as in the stock fill
++    elif any(world.locations[name].type == "Shop" for name in shuffled):
+         native = world.settings.get("native_shop_items", ())
+         priority = [*rest, *priority]  # The stack places priority items before ordinary filler.
+         rest = []
+diff --git a/tests/test_fill_chests_first.py b/tests/test_fill_chests_first.py
+new file mode 100644
+index 0000000..6f6373f
+--- /dev/null
++++ b/tests/test_fill_chests_first.py
+@@ -0,0 +1,83 @@
++"""Ticket 21: important items claim chests first, junk keeps out of chests, and the flag keeps stock fills as they are."""
++
++import importlib
++
++from clawshot.generate import Settings, generate
++
++fill_module = importlib.import_module("clawshot.generate.fill")  # the package re-exports a function of this name
++
++
++def _spec() -> dict:
++    # Two chests and two freestanding spots for four items: a progression Hook, a priority Bow and two junk items.
++    # Every rule is True, so the Hook is the only item the goal needs and any spot may hold it.
++    return {
++        "start": "Start",
++        "goal": "Hook",
++        "items": {
++            "Hook": {},
++            "Bow": {"class": "priority"},
++            "Rupee": {"class": "normal"},
++            "Stick": {"class": "normal"},
++        },
++        "regions": [
++            {
++                "name": "Start",
++                "locations": {
++                    "Chest A": {"rule": "True", "type": "Chest", "vanilla": "Hook"},
++                    "Chest B": {"rule": "True", "type": "Chest", "vanilla": "Bow"},
++                    "Spot 1": {"rule": "True", "type": "Freestanding", "vanilla": "Rupee"},
++                    "Spot 2": {"rule": "True", "type": "Freestanding", "vanilla": "Stick"},
++                },
++            },
++        ],
++    }
++
++
++SETTINGS = Settings(shuffle=("Chest", "Freestanding"))
++SEEDS = range(40)
++
++
++def _seeds(monkeypatch, enabled: bool):
++    if enabled:
++        monkeypatch.setenv("CLAWSHOT_CHEST_FIRST", "1")
++    else:
++        monkeypatch.delenv("CLAWSHOT_CHEST_FIRST", raising=False)
++    return [generate(_spec(), number, SETTINGS, attempts=1).placements for number in SEEDS]
++
++
++def test_the_hook_takes_a_chest_unless_it_is_held_back(monkeypatch):
++    placed = _seeds(monkeypatch, enabled=True)
++    in_chest = sum(p["Chest A"] == "Hook" or p["Chest B"] == "Hook" for p in placed)
++    # One name in eight is held back, so most seeds put the Hook in a chest and some do not.
++    assert 25 <= in_chest < len(placed)
++    assert any(p["Spot 1"] == "Hook" or p["Spot 2"] == "Hook" for p in placed)
++
++
++def test_junk_stays_out_of_chests_while_the_priority_item_can_take_one(monkeypatch):
++    placed = _seeds(monkeypatch, enabled=True)
++    for p in placed:
++        junk_in_chests = [name for name in ("Chest A", "Chest B") if p[name] in ("Rupee", "Stick")]
++        # The Bow may take either chest, so a junk item in a chest means the Bow is in the other one.
++        if junk_in_chests:
++            assert "Bow" in (p["Chest A"], p["Chest B"]), p
++
++
++def test_the_flag_off_never_runs_the_chest_step(monkeypatch):
++    def refuse(*args, **kwargs):
++        raise AssertionError("the chest step ran with the flag off")
++
++    monkeypatch.setattr(fill_module, "_fill_chests_first", refuse)
++    monkeypatch.setattr(fill_module, "_fill_by_chests", refuse)
++    stock = _seeds(monkeypatch, enabled=False)
++    assert any(p["Chest A"] in ("Rupee", "Stick") or p["Chest B"] in ("Rupee", "Stick") for p in stock)
++
++
++def test_a_failed_chest_first_fill_is_filled_the_stock_way(monkeypatch):
++    def fail(*args, **kwargs):
++        raise fill_module.FillError("made to fail")
++
++    monkeypatch.setattr(fill_module, "_fill_chests_first", fail)
++    before = fill_module.CHEST_FIRST_FALLBACKS
++    placed = _seeds(monkeypatch, enabled=True)
++    assert len(placed) == len(SEEDS)
++    assert fill_module.CHEST_FIRST_FALLBACKS - before == len(SEEDS)

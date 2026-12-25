@@ -10,7 +10,7 @@ runtime = "js"
 entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
-permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "gfx.world", "storage"]
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "actors.remove", "items.read", "items.grant", "ui.hud", "ui.window", "input.read", "input.write", "camera.write", "gfx.world", "storage"]
 
 [game]
 builds = ["*"]
@@ -19,6 +19,21 @@ builds = ["*"]
 id = "sage"
 type = "choice"
 label = "Sage"
-help = "The sage you play as. Read once, when a new save first reaches the world. A save that has begun keeps its sage, so changing this never changes one."
-default = 0
-options = ["Rauru", "Saria", "Darunia", "Ruto", "Impa", "Nabooru", "Zelda"]
+help = "The sage you play as, or Ask me to choose on a screen. Read once, when a new save first reaches the world. A save that has begun keeps its sage, so changing this never changes one."
+default = 7
+options = ["Rauru", "Saria", "Darunia", "Ruto", "Impa", "Nabooru", "Zelda", "Ask me"]
+
+[[settings]]
+id = "sages-away"
+type = "toggle"
+label = "Sages are out of the world"
+default = false
+help = "Takes Saria, Darunia and Sheik out of the world, as you play in their place. Only for a Seven Sages seed: without one, their songs and gifts would be lost."
+
+[[settings]]
+id = "detonate"
+type = "keybind"
+label = "Set off a Bombchu"
+default = "F10"
+pad = "b"
+help = "While you target a running Bombchu, this sets it off. The rest of the time the button does what it always does."

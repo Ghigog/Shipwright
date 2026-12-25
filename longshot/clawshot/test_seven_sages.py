@@ -71,7 +71,7 @@ def test_forest_open_only_when_clawshot_lists_it():
 def test_nothing_undoes_the_forced_options():
     for sage in SAGES:
         args = _args(sage)
-        assert "--skip" not in args
+        assert args[args.index("--skip") + 1 :][:2] == ["intro", "kaepora"]
         assert "--songs" in args and args[args.index("--songs") + 1] != "song"
         assert _value_after(args, "--forest") != ["closed"]
         assert all(name in _value_after(args, "--exclude-locations") for name in NINE)
@@ -258,3 +258,13 @@ def test_a_logic_only_seed_generates_with_junk_at_the_nine_checks(sage, tmp_path
     junk += r"|Deku Seeds \(\d+\)|Scrub Business Seed|Magic Jar)"
     held = {name: placements.get(name) for name in NINE}
     assert all(item and re.fullmatch(junk, item) for item in held.values()), held
+
+
+def test_chest_first_is_on_and_recorded_unless_set_to_0(monkeypatch, tmp_path):
+    for value, on in ((None, True), ("", True), ("true", True), ("0", False)):
+        if value is None:
+            monkeypatch.delenv("CLAWSHOT_CHEST_FIRST", raising=False)
+        else:
+            monkeypatch.setenv("CLAWSHOT_CHEST_FIRST", value)
+        assert ss._env(tmp_path)["CLAWSHOT_CHEST_FIRST"] == ("1" if on else "0")
+        assert ss.build_args("ruto", "1", tmp_path, None)[1]["chest_first"] is on

@@ -6,7 +6,9 @@ it uses the dump-free upper bound Clawshot's app uses (``gifts.movable_checks``)
 """
 
 import contextlib
+import importlib
 import io
+import json
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -62,6 +64,26 @@ def prepare_logic(settings: Settings) -> tuple[dict, Settings]:
     return spec, settings
 
 
+fill = importlib.import_module("clawshot.generate.fill")  # the package re-exports a function of this name
+
+
+def chest_counts(result) -> dict:
+    """Ticket 21's numbers over the shuffled locations: chests, chests holding junk (neither progression nor priority),
+    important items (progression) and how many sit outside chests."""
+    world = result.world
+    item = {name: world.items[result.placements[name]] for name in result.shuffled}
+    chests = [name for name in result.shuffled if world.locations[name].type == "Chest"]
+    important = [name for name in result.shuffled if item[name].progression]
+    return {
+        "chests": len(chests),
+        "chests_holding_junk": sum(not (item[name].progression or item[name].priority) for name in chests),
+        "important_items": len(important),
+        "important_outside_chests": sum(world.locations[name].type != "Chest" for name in important),
+        "priority_items": sum(item[name].priority and not item[name].progression for name in result.shuffled),
+        "priority_in_chests": sum(item[name].priority and not item[name].progression for name in chests),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     seed = int(args[args.index("--seed") + 1])
@@ -83,6 +105,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "spoiler.json").write_text(spoiler_json(result), encoding="utf-8")
     print(f"logic only: seed {seed}: {len(result.shuffled)} locations shuffled, {len(result.spheres)} spheres")
+    print("chest counts: " + json.dumps({**chest_counts(result), "fallbacks": getattr(fill, "CHEST_FIRST_FALLBACKS", None)}, sort_keys=True))
     for name in settings.excluded_locations:
         print(f"  {name}: {result.placements[name]}")
     return 0

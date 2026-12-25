@@ -1,7 +1,9 @@
 // Zelda's Lullaby: enemies sleep (#28).
 import player from "longshot/player";
-import { enemiesNear, holder, ring } from "../core/area.ts";
+import { enemiesNear, ring } from "../core/area.ts";
+import { hold } from "../core/freeze.ts";
 import { onFreeSong } from "../core/songs.ts";
+import { visibleColour } from "../sages/colours.ts";
 
 /** Seconds the enemies stay still (SevenSagesZeldasLullaby.cpp: 20 * 15 frames). */
 const SECONDS = 15;
@@ -13,11 +15,10 @@ const REACH = 20;
 const RING = "#9fd8ff";
 
 export function start(): void {
-  const sleep = holder();
   onFreeSong("zeldasLullaby", () => {
     const at = player.state()?.position;
     if (!at) return;
-    sleep.hold(enemiesNear(at, REACH), SECONDS);
-    ring(at, REACH, RING);
+    hold(enemiesNear(at, REACH), SECONDS);
+    ring(at, REACH, visibleColour() ?? RING);
   });
 }

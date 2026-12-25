@@ -1,0 +1,46 @@
+# Sage identity: #15 verdicts, and what a script can recolour (#14)
+
+Values: `src/sages/palette.ts`, from `SevenSagesSageCosmetics.cpp`. Callers: `sageColour(role)` in `src/sages/colours.ts`.
+
+## #15: the parts of a sage's identity
+
+| Part | Verdict | Reason |
+| --- | --- | --- |
+| HUD layout | No | `setHudVisibility` hides only the minimap, lock-on and the D-pad icons. Moving the rest means `hideGameHud()` (its doc is one line, with no element list) and redrawing hearts, magic, buttons and rupees by hand. Too much for a shift in position. |
+| Body proportions | No | The API scales only the mod's own world models (`setScale`). Nothing scales Link or another actor. |
+| Fairy | No, not per save | Models change through the content stage (`content.actor`, `content.modelOf`), which runs at game start from profile settings. A save's scope reads its default there. |
+| Voice and instrument | No | `actors.playSound` plays only the keys an actor already has. New sounds are `content.sound`, applied at game start, so not per save. Navi says only the game's own lines (`navi.lines()`). |
+
+No part is a yes, so #15 has no sub-tickets.
+
+## #14: what a script can recolour
+
+- **Tunics: no.** `setMaterialVisible` hides a material and sets no colour. Content skins apply at game start only.
+- **Hearts, magic, buttons: no, for the game's own HUD.** The HUD can't hide them one by one. A mod-drawn HUD could read life, max life, rupees (`player.state()`) and magic (`player.magic()`), but `hideGameHud` is undocumented, so it is not built.
+- **Rings (`core/area.ts`): yes.** `gfx.world.circle` takes a colour.
+- **Temporary hearts: yes.** They are the mod's own `Icon`, which takes a `tint`.
+- **Notices: no.** `notify` takes text, `key` and `seconds`, and draws in the player's theme.
+- **Spells and effects: no.** `particles.replace` swaps one game effect for another. `gfx.programs.afterDraw` tints a whole render program, and no program keys are documented.
+
+## Build-time route for tunics (not built; needs the game)
+
+1. Find Link's model and its tunic material names: `Longshot.exe mod shapes` (reads the game's files). Link's actor name and texture names are unconfirmed.
+2. Make per-sage tunic PNGs (the game reads no JPEG) with the values in `palette.ts`: Kokiri = base, Goron and Zora = its shades.
+3. Serve them with `content.actorChange({ actor, skin: { <texture name>: "skins/<file>.png" } })`. Longshot builds the skin on the player's PC from their own game, so no game file ships. Unconfirmed for Link: that his actor takes a `skin`.
+4. Gap: the content stage runs once at game start, so one skin set is live per session. A per-sage set would be chosen by a profile-scope setting, not per save.
+5. Check with `Longshot.exe mod check --types && Longshot.exe mod test`.
+
+## Who uses them
+
+- The rings of the Lullaby and the hammer (`visibleColour()`). Rauru's own colour is near black, so he gets his magic colour, white.
+- The temporary hearts of the Sun's Song, the same way.
+
+## Shades (Kokiri / Goron / Zora / Double Defence)
+
+- Rauru: 45,45,45 / 17,17,17 / 140,140,140 / 17,17,17
+- Saria: 110,225,70 / 61,124,39 / 175,239,153 / 61,124,39
+- Darunia: 215,75,20 / 118,41,11 / 233,156,126 / 118,41,11
+- Ruto: 40,130,220 / 22,72,121 / 137,186,236 / 22,72,121
+- Impa: 130,60,170 / 72,33,94 / 186,148,208 / 72,33,94
+- Nabooru: 235,190,20 / 129,105,11 / 244,219,126 / 129,105,11
+- Zelda: 225,225,225 / 124,124,124 / 253,253,253 / 124,124,124

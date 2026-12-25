@@ -22,6 +22,14 @@ const LINES: readonly Line[] = [
   { item: "Item_Melody_SpiritRequiem", text: "Requiem of Spirit: say no to the warp for 20 seconds of free spells and magic arrows." },
   { item: "Item_Melody_LightPrelude", text: "Prelude of Light: say no to the warp to be spared a killing hit for 20 seconds." },
   { item: "Item_Hammer", text: "Megaton Hammer: a ground smash stuns enemies close by and breaks boulders." },
+  { item: "Item_Arrow_Fire", text: "Fire Arrows: leave a patch of fire for 3 seconds." },
+  { item: "Item_Arrow_Ice", text: "Ice Arrows: leave a freezing field for 2 seconds." },
+  { item: "Item_Arrow_Light", text: "Light Arrows: six times as strong, for half a magic meter." },
+  { item: "Weapon_Shield_Mirror", text: "Mirror Shield: raise it to stun what it points at for 4 seconds." },
+  { item: "Armor_Adult_HoverBoot", text: "Hover Boots: run about a third faster." },
+  { item: "Armor_Child_Mask_Spooky", text: "Spooky Mask: small creatures run from you while you wear it." },
+  { item: "Armor_Child_Mask_Goron", text: "Goron Mask: protects you from fire attacks while you wear it." },
+  { item: "Item_NayruLove", text: "Nayru's Love: also protects you from fire attacks while it lasts." },
   { item: "Item_DinFire", text: "Din's Fire: the blast also breaks the boulders a bomb would break." },
 ];
 

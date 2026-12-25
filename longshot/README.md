@@ -9,6 +9,7 @@ labelled `seven-sages-port`.
 | `seven-sages/` | The mod itself, a Longshot script mod in TypeScript |
 | `proof/` | A small separate mod for checking untested Longshot features in the game |
 | `clawshot/` | The Seven Sages seed preset for the Clawshot randomizer |
+| `docs/` | What the original's enhancement preset needs in the remake |
 | `tools/bench/` | A small fake game, so the tests run without the game or Longshot |
 
 No game files, generated seeds or Longshot's own type files belong in this folder.
@@ -32,6 +33,7 @@ Longshot.exe mod check --types && Longshot.exe mod test   # Longshot's own check
 
 - A feature never edits another feature, and never writes magic, timers or freezes on its own: `src/core/` does that.
 - Every song effect goes through `onFreeSong` or `onDeclinedWarp`, so it is paid for once and never fires at a puzzle.
+- Holding an enemy still goes through `core/freeze.ts`, and Link's speed through `core/speed.ts`: a mod has one of each.
 - Timed effects use `buff` or `drip`. They pause with the game and end when a save loads.
 - Ask `supports(feature, name)` before using anything the types mark Preview, and do nothing without it.
 - Numbers a player would notice are named constants at the top of the file, with the unit in the comment.

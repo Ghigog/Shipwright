@@ -34,14 +34,17 @@ export function setMagic(value: number): boolean {
 let paid = 0;
 export const totalPaid = (): number => paid;
 
-/** Takes `cost` magic, all or nothing. Tells the player when there isn't enough. */
-export function spend(cost: number): boolean {
+/**
+ * Takes `cost` magic, all or nothing. Tells the player when there isn't enough. `asSpell`: it is part of a spell's or an arrow's
+ * price, so it isn't counted in `totalPaid` and Requiem of Spirit gives it back.
+ */
+export function spend(cost: number, asSpell = false): boolean {
   const m = meter();
   if (!m || m.current < cost) {
     say("magic", m ? "Not enough magic" : "You have no magic yet", 3);
     return false;
   }
   if (!setMagic(m.current - cost)) return false;
-  paid += cost;
+  if (!asSpell) paid += cost;
   return true;
 }

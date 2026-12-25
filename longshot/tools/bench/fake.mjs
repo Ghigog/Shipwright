@@ -81,6 +81,15 @@ export class FakeGame {
   #stores = { global: new Store(), profile: new Store(), save: new Store() };
   #slot = null;
   #equipment = new Map();
+  #selected = null;
+  #target = null;
+  #pad = new Map();
+  /** What mod.toml asks for (run.mjs reads it). Null: not checked. */
+  permissions = null;
+  /** Whether the mod holds the game still (game.pause). */
+  held = false;
+  /** Which controller button each keybind setting has by default: run.mjs reads them from mod.toml. */
+  pads = {};
   #keys = [];
   #actions = [];
   #events = {};
@@ -146,10 +155,29 @@ export class FakeGame {
     this.#held.set(item, count);
     return this;
   }
-  setEquipment(slot, item) {
-    this.#equipment.set(slot, item);
-    this.#send("equipmentChanged", { slot, item });
+  setEquipment(slot, item, { worn = true } = {}) {
+    this.#equipment.set(slot, { item, worn: worn && item !== null });
+    const flag = { tunic: "EquipArmor", shield: "EquipShield", boots: "EquipBoot", accessory: "EquipHeadArmor" }[slot];
+    if (flag) this.setFlag(`PlayerStatus.${flag}`, item ?? "");
+    if (slot === "accessory") this.setFlag("PlayerStatus.IsActiveHeadArmor", worn && item ? 1 : 0);
+    this.#send("equipmentChanged", { slot, item: worn ? item : null });
     return this;
+  }
+  /** The item in the game's own item slot (only this bench has this). */
+  setSelected(item) {
+    this.#selected = item;
+    return this;
+  }
+  setTarget(key) {
+    this.#target = key;
+    return this;
+  }
+  hold(button, frames = 6) {
+    this.#pad.set(button, { left: frames, fresh: true });
+    return this;
+  }
+  actors(query) {
+    return this.#list(query);
   }
   playSong(song, { source = "ocarina" } = {}) {
     this.#send("songPlayed", { song, source });
@@ -161,6 +189,11 @@ export class FakeGame {
     this.#actors.set(key, { life: null, maxLife: null, position: { x: 0, y: 0, z: 0 }, frozen: false, ...old, ...spec, file,
       type: spec.type ?? old?.type ?? file });
     if (!old) this.#send("spawned", this.#who(key));
+    if (spec.lift && spec.lift !== old?.lift) {
+      const told = { lifting: "lifted", carried: "lifted", thrown: "thrown", fell: "dropped", putDown: "dropped" }[spec.lift];
+      const velocity = spec.lift === "thrown" ? (spec.thrownVelocity ?? null) : null;
+      if (told) this.#send(told, { ...this.#who(key), position: this.#actors.get(key).position, lift: spec.lift, velocity, lifter: spec.lifter ?? null });
+    }
     return this;
   }
   removeActor(key) {
@@ -220,6 +253,10 @@ export class FakeGame {
       for (const { name, data } of queue) this.#events[name].fire({ ...data, frame: this.frame }, this);
       for (const key of this.#keys.splice(0))
         for (const a of this.#actions) if (a.keys.includes(key)) a.pressed.fire({ frame: this.frame }, this);
+      for (const [button, b] of [...this.#pad]) {
+        if (b.fresh) for (const a of this.#actions) if (a.pad === button) a.pressed.fire({ frame: this.frame }, this);
+        b.fresh = false;
+      }
       const tick = { frame: this.frame, dt, time: this.time };
       this.#events.frame.fire(tick, this);
       if (this.#state.mode === "play") {
@@ -234,6 +271,7 @@ export class FakeGame {
         }
         this.#events.update.fire(tick, this);
       }
+      for (const [button, b] of [...this.#pad]) if (--b.left <= 0) this.#pad.delete(button);
       for (let k = 0; k < 8; k++) await null;
       // (as the game does: what a mod wrote is taken once the frame is over)
       for (const write of this.#later.splice(0)) write();
@@ -243,6 +281,10 @@ export class FakeGame {
   }
 
   // ---- inside ----
+  #need(permission) {
+    if (this.permissions && !this.permissions.includes(permission))
+      throw Object.assign(new Error(`needs the permission ${permission}`), { name: "PermissionError" });
+  }
   #send(name, data) {
     this.#queue.push({ name, data });
   }
@@ -255,6 +297,7 @@ export class FakeGame {
     const game = this;
     const live = () => (key === "Player" ? game.#player : game.#actors.get(key));
     const write = (fields) => {
+      game.#need("actors.write");
       const a = live();
       if (!a || game.#state.mode !== "play") return false;
       game.actorWrites.push({ key, ...fields });
@@ -264,6 +307,7 @@ export class FakeGame {
       alive: () => !!live(),
       info: () => (live() ? game.#info(key) : null),
       freeze: (on) => {
+        game.#need("actors.write");
         const a = key !== "Player" && game.#state.mode === "play" && live();
         if (a) a.frozen = on;
         return !!a;
@@ -276,14 +320,14 @@ export class FakeGame {
       },
       setLife: (life) => !!Object.assign(write({ life }) || {}, { life }).life,
       setPosition: (position) => !!Object.assign(write({ position }) || {}, { position }) && !!live(),
-      setVelocity: (velocity) => !!write({ velocity }),
+      setVelocity: (velocity) => !!Object.assign(write({ velocity }) || {}, { velocity }) && !!live(),
       setVisible: (visible) => !!write({ visible }),
       light: () => !!(live()?.shootable && write({ light: true }) && game.lights.push(key)),
-      despawn: () => (live() ? (game.removeActor(key), true) : false),
+      despawn: () => (game.#need("actors.remove"), live() ? (game.removeActor(key), true) : false),
     };
   }
   #info(key) {
-    const a = key === "Player" ? { type: "Player", file: "Player", ...this.#player } : this.#actors.get(key);
+    const a = key === "Player" ? { type: "Player", file: "Player", rotation: { pitch: 0, yaw: 0, roll: 0 }, ...this.#player } : this.#actors.get(key);
     return { rotation: null, scale: null, velocity: null, speed: null, onGround: null, visible: true, lift: null, target: null,
       behaviour: null, ...a, actor: this.#handle(key), key, frame: this.frame };
   }
@@ -318,6 +362,7 @@ export class FakeGame {
       exists: (n) => game.#flags.has(n),
       kind: (n) => (game.#flags.has(n) ? "int" : null),
       getFloat: (n) => (game.#flags.has(n) ? game.flag(n) : null),
+      text: (n) => (typeof game.#flags.get(n) === "number" ? null : (game.#flags.get(n) ?? "")),
       getMany: (ns) => ns.map((n) => game.#flags.get(n) ?? null),
       set(flag, value) {
         const before = game.#flags.get(flag) ?? null;
@@ -329,10 +374,11 @@ export class FakeGame {
     };
     const level = (name) => (...parts) => game.logs.push({ level: name, text: parts.join(" "), frame: game.frame });
     const shape = (kind, at, radius, style) => {
-      const s = { kind, a: at, radius, ...style, visible: true };
+      const s = { kind, a: at, b: null, radius, ...style, visible: true };
       game.shapes.push(s);
       const remove = () => void (game.shapes.includes(s) && game.shapes.splice(game.shapes.indexOf(s), 1));
-      return { release: remove, setVisible: (v) => (s.visible = v), moveTo: (at2) => (s.a = at2), follow() {}, setStyle: (st) => Object.assign(s, st), [Symbol.dispose]: remove };
+      return { release: remove, setVisible: (v) => (s.visible = v), moveTo: (at2) => (s.a = at2), follow() {}, setStyle: (st) => Object.assign(s, st),
+        setPoints: (a, b) => Object.assign(s, { a, b }), [Symbol.dispose]: remove };
     };
     const actors = {
       list: (q) => game.#list(q),
@@ -347,6 +393,7 @@ export class FakeGame {
       light: (a) => a.light(),
       despawn: (a) => a.despawn(),
       async spawn(spec) {
+        game.#need("actors.spawn");
         if (!playing()) return null;
         const key = `spawn${game.spawns.length}`;
         game.spawns.push({ key, ...spec });
@@ -365,13 +412,19 @@ export class FakeGame {
           const off = () => game.#timers.delete(t);
           return { off, [Symbol.dispose]: off };
         },
+        pause() {
+          game.#need("camera.write");
+          game.held = true;
+          const release = () => void (game.held = false);
+          return { release, [Symbol.dispose]: release };
+        },
         flags, frame: ev.frame, update: ev.update, mapLoading: ev.mapLoading, mapLoaded: ev.mapLoaded, saveWriting: ev.saveWriting,
         flagChanged: ev.flagChanged, flagsChanged: ev.flagsChanged, paused: ev.paused, songPlayed: ev.songPlayed,
       },
       "longshot/player": {
         state: () => game.player(),
         actor: () => (game.#player ? game.#info("Player") : null),
-        target: () => null,
+        target: () => (game.#target && game.#actors.has(game.#target) ? game.#info(game.#target) : null),
         magic: () => (game.#player && game.#flags.has("PlayerStatus.MP")
           ? { current: game.flag("PlayerStatus.MP"), capacity: game.flag("PlayerStatus.MPMax"), acquired: game.flag("PlayerStatus.MPMax") > 0 }
           : null),
@@ -391,10 +444,12 @@ export class FakeGame {
         },
         setSpeedRate(rate) {
           if (!(rate >= 0.25 && rate <= 4)) throw new RangeError(`speed rate ${rate}`);
+          if (!playing()) return false;
           game.speedRate = rate;
           return true;
         },
         clearSpeedRate() {
+          if (!playing()) return false;
           game.speedRate = 1;
           return true;
         },
@@ -429,6 +484,10 @@ export class FakeGame {
           game.#held.set(item, have - count);
           return true;
         },
+        equipmentWorn: (slot) => (slot === "boots" || slot === "accessory" ? (game.#equipment.get(slot)?.worn ?? false) : null),
+        equipmentEligible: (slot, item) =>
+          (game.#held.get(item) ?? 0) > 0 && !item.includes(game.#state.age === "child" ? "_Adult_" : "_Child_"),
+        nativeItemSelected: (item) => game.#selected === item,
         setEquipment: (slot, item) => (game.setEquipment(slot, item), true),
         checked: ev.checked, granted: ev.granted, equipmentChanged: ev.equipmentChanged, checksReset: ev.checksReset,
       },
@@ -450,11 +509,19 @@ export class FakeGame {
       },
       "longshot/gfx": { world: { circle: (at, r, style) => shape("circle", at, r, style), line: (a, b, s) => shape("line", a, null, s),
         box: (a, b, s) => shape("box", a, null, s), billboard: (a, s) => shape("billboard", a, null, s) } },
-      "longshot/input": { action(id) {
-        const pressed = new Event();
-        game.#actions.push({ keys: [id], pressed });
-        return { pressed };
-      },  actions: { add(o) {
+      "longshot/input": { action(id, { consume = false } = {}) {
+        if (consume) game.#need("input.write");
+        const entry = { keys: [id], pad: game.pads[id] ?? null, pressed: new Event(), consume };
+        game.#actions.push(entry);
+        const release = () => void (game.#actions = game.#actions.filter((a) => a !== entry));
+        const held = () => game.#pad.has(entry.pad);
+        return { pressed: entry.pressed, held, release, [Symbol.dispose]: release };
+      }, pad: { state: () => {
+        game.#need("input.read");
+        // what the game's own read would be too, but for a button a mod's action takes
+        const buttons = Object.fromEntries([...game.#pad.keys()].map((b) => [b, true]));
+        return { buttons };
+      } },  actions: { add(o) {
         const pressed = new Event();
         game.#actions.push({ keys: [o.key ?? o.keys ?? []].flat(), pressed });
         return { pressed, remove() {} };
@@ -468,6 +535,7 @@ export class FakeGame {
         },
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),
         Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Fragment: "Fragment",
+        Window: function Window() {}, Pressable: function Pressable() {},
       },
       "longshot/settings": { get: (id) => game.settings[id] ?? null, changed: new Event() },
     };

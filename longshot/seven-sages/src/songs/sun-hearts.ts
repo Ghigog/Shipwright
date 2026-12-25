@@ -8,6 +8,7 @@ import { save } from "longshot/storage";
 import { Box, Icon, h, mount, type Mounted } from "longshot/ui";
 import { onFreeSong } from "../core/songs.ts";
 import { HEART } from "../core/units.ts";
+import { visibleColour } from "../sages/colours.ts";
 
 /**
  * Quarter hearts added to the pool for each heart piece ever found, on top of one full heart. Longshot only knows that
@@ -58,8 +59,9 @@ function show(): void {
     return;
   }
   const hearts = Array.from({ length: Math.ceil(pool / HEART) }, (_, i) =>
-    h(Icon, { name: "heart", tint: GOLD, key: i }),
+    h(Icon, { name: "heart", tint: visibleColour() ?? GOLD, key: i }),
   );
+  // (the sage is read each time it is drawn; a load empties the pool, so no row outlives its save)
   const row = h(Box, { style: { display: "flex", flexDirection: "row", gap: 2 } }, ...hearts);
   if (shown) shown.update(row);
   else shown = mount(row, { surface: "hud", id: "sun-hearts" });

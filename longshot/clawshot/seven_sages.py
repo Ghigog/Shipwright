@@ -106,8 +106,14 @@ def _help_text(clawshot: Path) -> str:
     return done.stdout
 
 
+def chest_first() -> bool:
+    """patches/0002, on for a Seven Sages seed. CLAWSHOT_CHEST_FIRST=0 gives the stock fill."""
+    return os.environ.get("CLAWSHOT_CHEST_FIRST") != "0"
+
+
 def _env(clawshot: Path) -> dict:
     env = dict(os.environ)
+    env["CLAWSHOT_CHEST_FIRST"] = "1" if chest_first() else "0"
     env["PYTHONPATH"] = str(clawshot / "src") + os.pathsep + env.get("PYTHONPATH", "")
     return env
 
@@ -146,6 +152,7 @@ def build_args(
     args = ["--seed", str(seed), "--out", str(out)]
     if romfs is not None:
         args[0:0] = ["--romfs", str(romfs)]
+    args += ["--skip", "intro", "kaepora"]  # the original preset skips the opening and the owl
     args += ["--songs", forced["songs"]]
     args += ["--exclude-locations", *forced["exclude_locations"]]
     if forest_open_ok is not False:
@@ -171,6 +178,7 @@ def build_args(
         "home": sage["home"],
         "seed_text": seed_text,
         "seed": seed,
+        "chest_first": chest_first(),
         "kit_passed": kit,
         "kit_not_passed": not_passed,
     }

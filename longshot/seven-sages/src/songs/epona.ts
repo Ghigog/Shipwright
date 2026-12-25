@@ -1,7 +1,7 @@
 // Epona's Song: run faster (#29).
+import { setSpeedFactor } from "../core/speed.ts";
 import { buff } from "../core/timers.ts";
 import { onFreeSong } from "../core/songs.ts";
-import player from "longshot/player";
 
 /** How much faster Link runs, times his own speed. */
 const RATE = 1.5;
@@ -10,8 +10,8 @@ const SECONDS = 60;
 
 // Playing the song again only restarts the time: onStart runs once, so the rate never stacks.
 const boost = buff({
-  onStart: () => player.setSpeedRate(RATE),
-  onEnd: () => player.clearSpeedRate(),
+  onStart: () => setSpeedFactor("epona", RATE),
+  onEnd: () => setSpeedFactor("epona", null),
 });
 
 export function start(): void {
