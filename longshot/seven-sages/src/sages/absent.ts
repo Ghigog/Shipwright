@@ -28,7 +28,7 @@ function settle(): void {
 
 function take(file: string, key: string, actor: Actor): void {
   // Off unless the player says so: without a seed that gives their songs and gifts elsewhere, those would be lost.
-  if (settings.get("sages-away") !== true) return;
+  if (settings.get("sages_away") !== true) return;
   if (!SAGE_FILES.some((f) => f.test(file))) return;
   waiting.set(key, actor);
   settle();

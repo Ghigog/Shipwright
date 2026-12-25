@@ -16,6 +16,10 @@ const permissions = (/^permissions = \[(.*)\]/m.exec(readFileSync(resolve(mod, "
 for (const f of readdirSync(resolve(mod, "src"), { recursive: true }).filter((f) => f.endsWith(".ts"))) {
   assert.ok(!/\bawait import\(|\bimport\([^)]*\)\.then/.test(readFileSync(resolve(mod, "src", f), "utf8")), `${f} uses import(), which Longshot does not have`);
 }
+const toml = readFileSync(resolve(mod, "mod.toml"), "utf8");
+for (const [, id] of toml.slice(toml.indexOf("[[settings]]")).matchAll(/^id = "(.*)"/gm)) {
+  assert.match(id, /^[a-z][A-Za-z0-9_]{0,63}$/, `mod.toml: "${id}" is not a setting's id for Longshot`);
+}
 const NAMES = Object.keys(new FakeGame().modules);
 
 // Each test gets its own game and its own copy of the mod: the run's number rides on every address.

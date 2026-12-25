@@ -39,6 +39,6 @@ export function start(): void {
     }
     const worn = wearing();
     const goron = worn.tunic === GORON_TUNIC || worn.accessory === GORON_MASK;
-    holdFire(goron || (flags.getFloat(NAYRU_TIME) ?? 0) > 0);
+    holdFire(goron || (flags.exists(NAYRU_TIME) && (flags.getFloat(NAYRU_TIME) ?? 0) > 0));
   });
 }

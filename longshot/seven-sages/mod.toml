@@ -24,7 +24,7 @@ default = 7
 options = ["Rauru", "Saria", "Darunia", "Ruto", "Impa", "Nabooru", "Zelda", "Ask me"]
 
 [[settings]]
-id = "sages-away"
+id = "sages_away"
 type = "toggle"
 label = "Sages are out of the world"
 default = false
@@ -34,6 +34,6 @@ help = "Takes Saria, Darunia and Sheik out of the world, as you play in their pl
 id = "detonate"
 type = "keybind"
 label = "Set off a Bombchu"
-default = "F10"
+default = "Home"
 pad = "b"
 help = "While you target a running Bombchu, this sets it off. The rest of the time the button does what it always does."

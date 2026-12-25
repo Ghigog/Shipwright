@@ -2,7 +2,7 @@ import type { FakeGame, Tests } from "longshot/testing";
 
 /** The mod's setting on, as for a Seven Sages seed. (Bench only.) */
 const away = (game: FakeGame): FakeGame => {
-  (game as unknown as { settings: Record<string, boolean> }).settings["sages-away"] = true;
+  (game as unknown as { settings: Record<string, boolean> }).settings["sages_away"] = true;
   return game;
 };
 
