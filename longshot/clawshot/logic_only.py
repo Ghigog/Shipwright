@@ -13,8 +13,9 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+import replay
 from clawshot.__main__ import main as clawshot_main
-from clawshot.generate import FillError, Settings, generate, prepare, spoiler_json
+from clawshot.generate import FillError, Settings, generate, prepare, sage_start, spoiler_json
 from clawshot.patch import gifts, scrubs
 from clawshot.patch import trade as trade_patch
 from clawshot.world.load import load_spec
@@ -99,6 +100,14 @@ def main(argv: list[str] | None = None) -> int:
         for name in settings.excluded_locations
         if result.world.items[result.placements[name]].progression
     }
+    start = sage_start.load()
+    if start is not None:
+        held = sage_start.spare_copies(settings)
+        again = {name: result.placements[name] for name in result.shuffled if result.placements[name] in held}
+        if again:
+            print(f"error: the sage's own kit is in the world: {again}", file=sys.stderr)
+            return 1
+        replay.check(result, start)
     if important:
         print(f"error: excluded checks hold important items: {important}", file=sys.stderr)
         return 1

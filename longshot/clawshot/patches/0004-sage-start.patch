@@ -1,0 +1,363 @@
+diff --git a/src/clawshot/generate/__init__.py b/src/clawshot/generate/__init__.py
+index a48ed62..b127dda 100644
+--- a/src/clawshot/generate/__init__.py
++++ b/src/clawshot/generate/__init__.py
+@@ -16,7 +16,7 @@ from importlib.metadata import version
+ from typing import Any
+ 
+ from clawshot import starting
+-from clawshot.generate import entrances, trials
++from clawshot.generate import entrances, sage_start, trials
+ from clawshot.generate import hints as stone_hints
+ from clawshot.generate import names as location_names
+ from clawshot.generate import start as starting_inventory
+@@ -350,6 +350,7 @@ def spoiler(seed: Seed, item_names: Mapping[str, str] | None = None) -> dict[str
+         "seed": seed.seed,
+         "settings": seed.settings.as_dict(),
+         "settings_string": seed.settings.to_string(),
++        **sage_start.spoiler(),
+         **({"excluded_locations": list(seed.settings.excluded_locations)} if seed.settings.excluded_locations else {}),
+         **(
+             {"ganon_trials": {"remaining": list(trials.remaining(seed.seed, seed.settings.trials_count))}}
+diff --git a/src/clawshot/generate/prepare.py b/src/clawshot/generate/prepare.py
+index 22ee03c..2cdcf62 100644
+--- a/src/clawshot/generate/prepare.py
++++ b/src/clawshot/generate/prepare.py
+@@ -6,7 +6,7 @@ from dataclasses import replace
+ from typing import Any
+ 
+ from clawshot import treasure_game
+-from clawshot.generate import entrances, key_families, rewards, swords, tokens, trade, trials
++from clawshot.generate import entrances, key_families, rewards, sage_start, swords, tokens, trade, trials
+ from clawshot.generate import start as starting_inventory
+ from clawshot.generate.fill import SHOP_ONLY_PREFIX, FillError, Settings
+ from clawshot.generate.progressive import prepare_spec, restrict_settings
+@@ -90,6 +90,7 @@ def prepare(spec: Mapping[str, Any], settings: Settings, *, seed: int = 0) -> tu
+     spec = with_shop_prices(spec, settings.shuffle, settings.shop_prices, settings.cheap_deku_shield)
+     settings = _hold_shop_goods(spec, settings)
+     spec = with_fairy_prices(spec, settings.fairy_prices, settings.fairy_price)
++    spec = sage_start.prepare_spec(spec)
+     spec, connections = entrances.prepare_spec(spec, settings, seed)
+     world = entrances.attach(build_world(world_spec(spec, settings), settings.logic), connections)
+     if "Chest" in settings.shuffle:
+diff --git a/src/clawshot/generate/sage_start.py b/src/clawshot/generate/sage_start.py
+new file mode 100644
+index 0000000..23de0cc
+--- /dev/null
++++ b/src/clawshot/generate/sage_start.py
+@@ -0,0 +1,150 @@
++"""A Seven Sages start (ticket 20): the seed is filled and proven from where, when and with what the sage really begins.
++
++Clawshot starts every seed as child Link at home. The Seven Sages mod instead makes a new save the sage's age, takes
++them to their home and hands them a kit. :data:`START_ENV` names a JSON file saying so (the wrapper writes it from
++``sages.toml``); without it this module changes nothing. Four things follow from it:
++
++1. **Age and place.** The search begins at ``region`` as ``age`` and nowhere else: Link's house and the Temple of Time
++   are only in reach by walking there. The other age is entered as Clawshot has it, at the pedestal, for a child sage.
++   An adult sage cannot use that way first (the Door of Time waits for two scenes only a child can play), so the one
++   way counted is the mod's Song of Time, which changes Link's age where he stands: an ocarina, the song and a magic
++   meter, played in :data:`SONG_REGION`. The first pull itself (the pedestal's item, Rauru's gift) stays the child's.
++2. **Kit items Clawshot has no start for** (``mod_items``: Lens of Truth, Gerudo's Card) are held from the start.
++3. **No second copy.** Every pooled copy of a plain kit item becomes junk; an upgrade loses one copy per tier held, as
++   Clawshot's own starts do.
++4. **Night.** The game's clock stands still until child Link has met Zelda and reached the field ('Time Flows'). Native
++   rules only say so for the child, since a native adult always has. For an adult sage they say so for both.
++
++The mod takes a sage home on every load at their own age, so home is a place they can always get back to and counts as
++a softlock anchor for that age.
++"""
++
++import json
++import os
++from collections.abc import Mapping
++from dataclasses import dataclass
++from typing import Any
++
++from clawshot import starting
++from clawshot.generate.fill import SHOP_ONLY_PREFIX, FillError, Settings
++from clawshot.progressive import FAMILY_BY_ITEM
++
++START_ENV = "CLAWSHOT_SAGE_START"
++AGES = ("child", "adult")
++SPAWNS = {"child": "Child Spawn", "adult": "Adult Spawn"}
++SONG_REGION = "Hyrule Field"
++SONG_RULE = "is_adult and can_play(Song_of_Time) and Magic_Meter"
++PULL_REGION = "Beyond Door of Time"
++CLOCK_SETTING = "adult_night_needs_clock"
++"""Read by ``clawshot.world.rules``: an adult's night also needs the event 'Time Flows'."""
++MARKER_PREFIX = "SevenSages.Seed."
++
++
++@dataclass(frozen=True)
++class SageStart:
++    sage: str
++    age: str
++    region: str
++    mod_items: tuple[str, ...] = ()
++
++    @property
++    def marker(self) -> str:
++        """The save flag a seed adds to the game's own list: that it exists says whose seed this is."""
++        return MARKER_PREFIX + self.sage
++
++
++def load() -> SageStart | None:
++    path = os.environ.get(START_ENV)
++    if not path:
++        return None
++    with open(path, encoding="utf-8") as f:
++        data = json.load(f)
++    start = SageStart(data["sage"], data["age"], data["region"], tuple(data.get("mod_items", ())))
++    if start.age not in AGES:
++        raise FillError(f"sage start: age {start.age!r} is not one of {AGES}")
++    if unfit := sorted(item for item in start.mod_items if item in FAMILY_BY_ITEM or item in starting.CHOICES):
++        raise FillError(f"sage start: {unfit} are Clawshot's own starting items; pass them as those")
++    return start
++
++
++def prepare_spec(spec: Mapping[str, Any]) -> Mapping[str, Any]:
++    """``spec`` with the search's start moved to the sage's age and home."""
++    start = load()
++    if start is None:
++        return spec
++    names = {region["name"] for region in spec["regions"]}
++    if missing := sorted({start.region, SONG_REGION, *SPAWNS.values()} - names):
++        raise FillError(f"sage start: this world has no region {missing}")
++    if missing := sorted(set(start.mod_items) - spec["items"].keys()):
++        raise FillError(f"sage start: this world has no item {missing}")
++    settings = dict(spec["settings"])
++    event = settings["age_pull_event"]
++    adult = start.age == "adult"
++    spawns = {SPAWNS[start.age]: {start.region: "True"}}
++    if adult:
++        spawns[SPAWNS["child"]] = {SONG_REGION: "True"}
++    regions = []
++    for region in spec["regions"]:
++        if region["name"] in spawns:
++            region = {**region, "exits": spawns[region["name"]]}
++        if adult and region["name"] == PULL_REGION:
++            region = _child_pull(region)
++        if adult and region["name"] == SONG_REGION:
++            region = {**region, "events": {**region.get("events", {}), event: SONG_RULE}}
++        regions.append(region)
++    anchors = settings.get("softlock_anchors")
++    if anchors:
++        own = anchors[start.age]
++        own = (own,) if isinstance(own, str) else tuple(own)
++        settings["softlock_anchors"] = {**anchors, start.age: [*own, start.region]}
++    settings["starting_age"] = start.age
++    settings[CLOCK_SETTING] = adult
++    return {**spec, "regions": regions, "settings": settings}
++
++
++def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
++    """Only a child makes the first pull, so what it gives and the way it opens are the child's. The walk back out to the
++    Temple, and Sheik, who waits for the adult, keep their rules."""
++
++    def child(table: Mapping[str, Any]) -> dict[str, Any]:
++        return {name: "is_child" if value == "True" else value for name, value in table.items()}
++
++    exits = {name: rule if name == "Temple of Time" else "is_child" for name, rule in region.get("exits", {}).items()}
++    return {
++        **region,
++        "events": child(region.get("events", {})),
++        "locations": child(region.get("locations", {})),
++        "exits": exits,
++    }
++
++
++def held() -> tuple[str, ...]:
++    start = load()
++    return start.mod_items if start else ()
++
++
++def spare_copies(settings: Settings) -> frozenset[str]:
++    """Plain items the sage already holds, whose every pooled copy goes. Upgrades are counted tier by tier elsewhere,
++    and goods bought in a shop stay on their shelf."""
++    if load() is None:
++        return frozenset()
++    return frozenset(
++        item
++        for item in (*settings.starting_items, *held())
++        if item not in FAMILY_BY_ITEM and not item.startswith(SHOP_ONLY_PREFIX)
++    )
++
++
++def spoiler() -> dict[str, Any]:
++    start = load()
++    if start is None:
++        return {}
++    return {
++        "sage_start": {
++            "sage": start.sage,
++            "age": start.age,
++            "region": start.region,
++            "given_by_the_mod": list(start.mod_items),
++            "seed_marker": start.marker,
++        }
++    }
+diff --git a/src/clawshot/generate/start.py b/src/clawshot/generate/start.py
+index 65ebcd2..8d12426 100644
+--- a/src/clawshot/generate/start.py
++++ b/src/clawshot/generate/start.py
+@@ -9,6 +9,7 @@ from collections.abc import Mapping
+ from dataclasses import replace
+ 
+ from clawshot import starting
++from clawshot.generate import sage_start
+ from clawshot.generate.fill import FillError, Settings, shuffled_locations
+ from clawshot.progressive import FAMILY_BY_ITEM
+ from clawshot.settings import CATALOG
+@@ -16,6 +17,8 @@ from clawshot.world.model import World
+ 
+ 
+ def prepare(world: World, settings: Settings) -> tuple[Settings, World]:
++    if given := sage_start.held():
++        world = replace(world, start_items=(*world.start_items, *given))
+     if not settings.starting_items and not settings.starting_hearts:
+         return settings, world
+     fixed = starting.prefixes(settings.starting_items)
+@@ -61,7 +64,8 @@ def prepare(world: World, settings: Settings) -> tuple[Settings, World]:
+ 
+ def replace_pool(world: World, settings: Settings, vanilla: Mapping[str, str]) -> dict[str, str]:
+     """Remove one pooled copy per initial item/tier; preserve world order and pool size."""
+-    if not settings.starting_items and not settings.starting_hearts:
++    spare = sage_start.spare_copies(settings)
++    if not settings.starting_items and not settings.starting_hearts and not spare:
+         return {}
+     wanted = Counter(item for item in settings.starting_items if item not in FAMILY_BY_ITEM)
+     wanted.update(starting.copies(settings.starting_items))
+@@ -69,7 +73,9 @@ def replace_pool(world: World, settings: Settings, vanilla: Mapping[str, str]) -
+     overrides = {}
+     for name in shuffled_locations(world, settings):
+         item = vanilla.get(name, world.locations[name].vanilla)
+-        if wanted[item]:
++        if item in spare:
++            overrides[name] = starting.JUNK
++        elif wanted[item]:
+             overrides[name] = starting.JUNK
+             wanted[item] -= 1
+     return overrides
+diff --git a/src/clawshot/patch/__init__.py b/src/clawshot/patch/__init__.py
+index aaae975..c01dacf 100644
+--- a/src/clawshot/patch/__init__.py
++++ b/src/clawshot/patch/__init__.py
+@@ -327,6 +327,10 @@ def make_seed(
+         changes += (event_changes,)
+         new_files.update(event_files)
+         flags.append(receive_event_patch.FLAG)
++    from clawshot.generate import sage_start
++
++    if sage := sage_start.load():
++        flags.append(sage.marker)  # the Seven Sages mod reads whose seed this is
+     if flags:
+         from clawshot.patch.gifts import game_data_transform
+ 
+diff --git a/src/clawshot/world/rules.py b/src/clawshot/world/rules.py
+index d60016a..b998123 100644
+--- a/src/clawshot/world/rules.py
++++ b/src/clawshot/world/rules.py
+@@ -393,6 +393,11 @@ class Compiler:
+     def _time_of_day(self, name: str) -> Test | bool:
+         # Without entrance shuffle, OoT Randomizer assumes every time of day can be reached from where the player
+         # stands (RuleParser.at_day/at_night: True unless world.ensure_tod_access).
++        if name != "at_day" and self.settings.get("adult_night_needs_clock", False):
++            # Seven Sages: an adult start has not set the clock going (clawshot.generate.sage_start).
++            self.events_named.add("Time Flows")
++            flows = self._has("Time Flows")
++            return lambda c, a, t: a != "adult" or flows(c, a, t)
+         if not self.settings.get("ensure_tod_access", False):
+             return True
+         bit = DAY if name == "at_day" else NIGHT
+diff --git a/tests/test_sage_start.py b/tests/test_sage_start.py
+new file mode 100644
+index 0000000..9583a30
+--- /dev/null
++++ b/tests/test_sage_start.py
+@@ -0,0 +1,86 @@
++"""Ticket 20: a sage's age, home and kit are where the search starts, and nothing changes without them."""
++
++import json
++
++import pytest
++
++from clawshot.generate import FillError, Settings, generate, prepare, sage_start, spoiler
++from clawshot.generate.fill import shuffled_locations
++from clawshot.world.load import load_spec
++from clawshot.world.search import Search
++
++SETTINGS = Settings(shuffle=("Chest",), door_of_time="open", logic={"free_time_travel": True})
++
++
++def _start(monkeypatch, tmp_path, **start):
++    path = tmp_path / "start.json"
++    path.write_text(json.dumps({"sage": "test", "age": "adult", "region": "Graveyard", **start}), encoding="utf-8")
++    monkeypatch.setenv(sage_start.START_ENV, str(path))
++
++
++def _search(settings=SETTINGS, items=()):
++    _, world = prepare(load_spec(), settings)
++    search = Search(world, items)
++    search.update()
++    return world, search
++
++
++def test_without_a_sage_nothing_changes(monkeypatch):
++    monkeypatch.delenv(sage_start.START_ENV, raising=False)
++    spec = load_spec()
++    assert sage_start.prepare_spec(spec) is spec
++    assert sage_start.held() == () and sage_start.spoiler() == {}
++    world, search = _search()
++    assert search.can_reach("KF Links House", "child") and not search.can_reach("Hyrule Field", "adult")
++
++
++def test_a_child_sage_starts_at_home_and_grows_up_at_the_pedestal(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path, age="child", region="Zoras Domain")
++    world, search = _search()
++    assert [exit.target for exit in world.regions["Child Spawn"].exits] == ["Zoras Domain"]
++    assert search.can_reach("Zoras Domain", "child") and not search.can_reach("Hyrule Field", "adult")
++    assert [event.region for event in world.events if event.name == "Time Travel"] == ["Beyond Door of Time"]
++
++
++def test_an_adult_sage_becomes_a_child_only_by_the_song_of_time(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path)
++    everything = ("Fairy Ocarina", "Song of Time", "Progressive Magic")
++    for missing in (None, *everything):
++        _, search = _search(items=[item for item in everything if item != missing])
++        assert search.can_reach("Graveyard", "adult")
++        assert search.can_reach("Hyrule Field", "child") is (missing is None), missing
++
++
++def test_an_adult_sage_never_makes_the_first_pull(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path)
++    world, _ = _search()
++    pull = {event.region: event.rule for event in world.events if event.name == "Time Travel"}["Beyond Door of Time"]
++    assert pull.fn({}, "child", 1) and not pull.fn({}, "adult", 1)
++
++
++def test_an_adult_sage_has_no_night_until_the_clock_runs(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path)
++    world, _ = _search(Settings(shuffle=("Chest", "Token"), door_of_time="open", logic={"free_time_travel": True}))
++    rule = world.locations["GF GS Archery Range"].rule
++    kit = {"Progressive Hookshot": 2, "Gerudo Membership Card": 1}
++    assert not rule.fn(kit, "adult", 3)
++    assert rule.fn({**kit, "Time Flows": 1}, "adult", 3)
++
++
++def test_a_mod_item_is_held_and_has_no_copy_in_the_world(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path, age="child", region="Zoras Domain", mod_items=["Lens of Truth"])
++    seed = generate(load_spec(), 1, SETTINGS)
++    assert "Lens of Truth" in seed.world.start_items
++    assert "Lens of Truth" not in {seed.placements[name] for name in seed.shuffled}
++    assert spoiler(seed)["sage_start"]["seed_marker"] == "SevenSages.Seed.test"
++    monkeypatch.delenv(sage_start.START_ENV)
++    _, plain = prepare(load_spec(), SETTINGS)
++    names = shuffled_locations(plain, SETTINGS)
++    assert "Lens of Truth" in {plain.locations[name].vanilla for name in names}
++
++
++def test_bad_starts_are_refused(monkeypatch, tmp_path):
++    for bad in ({"age": "old"}, {"region": "Nowhere"}, {"mod_items": ["Nothing Known"]}, {"mod_items": ["Hookshot"]}):
++        _start(monkeypatch, tmp_path, **bad)
++        with pytest.raises(FillError, match="sage start"):
++            prepare(load_spec(), SETTINGS)
