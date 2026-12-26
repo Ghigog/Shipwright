@@ -3,10 +3,10 @@ import assert from "node:assert";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { FakeGame } from "./fake.mjs";
 
-const mod = resolve(process.argv[2] ?? new URL("../../seven-sages", import.meta.url).pathname);
+const mod = resolve(process.argv[2] ?? fileURLToPath(new URL("../../seven-sages", import.meta.url)));
 const only = process.argv[3] ?? "";
 /** Each keybind setting's controller button, by its id. */
 const pads = Object.fromEntries(readFileSync(resolve(mod, "mod.toml"), "utf8").split("[[settings]]").slice(1)

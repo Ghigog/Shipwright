@@ -15,14 +15,19 @@ import type { Sage } from "./sages.ts";
 export type Answer = Sage | "cancelled" | "unavailable";
 
 /** Virtual px of the 1920 x 1080 screen. */
-const RING = 860;
-const RADIUS = 290;
-const PLATE = 250;
-const PANEL = 620;
+const RING = 850;
+const RADIUS = 292;
+const FACE = 260;
+const PLATE = 208;
+const PANEL = 700;
+const PANEL_TALL = 850;
+const BRAID = 43;
 
 const INK = "#f4e8cc";
 const FAINT = "#b9a57f";
 const GOLD = "#c9a45c";
+const BRONZE = "#7d6237";
+const PANEL_DARK = "#150d07";
 
 const text = (words: string, style: ui.StyleProps): ui.UiNode => ui.h(ui.Text, { style }, words);
 
@@ -33,16 +38,46 @@ const ornament = (name: string, width: number, height: number, tint: ui.Color): 
     onDraw: (d: ui.Draw) => d.image(`uiTexture:${name}`, { x: 0, y: 0, w: width, h: height, fit: "contain", tint }),
   });
 
-/** A medallion on the round plate of the ocarina's song list. The chosen one is lit; the others wait in shade. */
+/** The braid down the side of the game's own quest window, repeated to the panel's height. */
+const braid = (height: number): ui.UiNode =>
+  ui.h(ui.Canvas, {
+    style: { position: "absolute", inset: { left: 14, top: 0 }, size: { width: BRAID, height } },
+    onDraw: (d: ui.Draw) => {
+      const pieces = Math.round(height / 240);
+      const h = height / pieces;
+      for (let i = 0; i < pieces; i++) {
+        d.image("uiTexture:NextActionWinDeco_00", { x: 0, y: i * h, w: BRAID, h, fit: "fill", tint: BRONZE });
+      }
+    },
+  });
+
+/** The sage's own mark, large and faint, in the foot of the panel while there is no question there. */
+const watermark = (sage: Sage): ui.UiNode =>
+  ui.h(ui.Canvas, {
+    style: {
+      position: "absolute",
+      inset: { left: PANEL - 420, top: PANEL_TALL - 420 },
+      size: { width: 400, height: 400 },
+      opacity: 0.16,
+    },
+    onDraw: (d: ui.Draw) => {
+      const { picture, colour } = LOOKS[sage.id];
+      const zelda = sage.id === "zelda";
+      d.image(`mapIcon:${picture}`, { x: 200, y: 200, size: zelda ? 340 : 400, tint: zelda ? colour : undefined });
+    },
+  });
+
+/** A medallion on the round plate of the ocarina's song list. The chosen one is lit in its colour; the others wait, a little dimmer. */
 function draw(d: ui.Draw, sage: Sage, chosen: boolean): void {
   const { picture, colour } = LOOKS[sage.id];
-  const mid = PLATE / 2;
+  const mid = FACE / 2;
   const at = (name: string, size: number, tint?: ui.Color) => d.image(`mapIcon:${name}`, { x: mid, y: mid, size, tint });
-  if (chosen) at("OcarinaMelodyGlow_00", PLATE, colour);
-  at("OcarinaMelodyBg_00", 200, chosen ? undefined : "#8c8274");
-  at("OcarinaMelodyBgOutline_00", 200, chosen ? colour : "#7a6440");
-  if (sage.id === "zelda") at(picture, chosen ? 124 : 112, chosen ? colour : "#80704a");
-  else at(picture, chosen ? 148 : 132, chosen ? undefined : "#8c8274");
+  if (chosen) at("OcarinaMelodyGlow_00", 244, colour);
+  at("OcarinaMelodyBase_00", PLATE, chosen ? "#3a2714" : "#20150b");
+  at("OcarinaMelodyDeco_00", PLATE, chosen ? colour : BRONZE);
+  at("OcarinaMelodyBgOutline_00", PLATE, chosen ? colour : BRONZE);
+  if (sage.id === "zelda") at(picture, chosen ? 156 : 140, chosen ? colour : "#bd9f5c");
+  else at(picture, chosen ? 212 : 190, chosen ? undefined : "#d2c9ba");
 }
 
 /** Opens the screen over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus.
@@ -73,12 +108,12 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       const chosen = index === selected;
       const style: ui.StyleProps = {
         position: "absolute",
-        inset: { left: (RING - PLATE) / 2 + spot.x * RADIUS, top: (RING - PLATE) / 2 + spot.y * RADIUS },
-        size: { width: PLATE, height: PLATE },
-        borderRadius: PLATE / 2,
+        inset: { left: (RING - FACE) / 2 + spot.x * RADIUS, top: (RING - FACE) / 2 + spot.y * RADIUS },
+        size: { width: FACE, height: FACE },
+        borderRadius: FACE / 2,
       };
       const face = ui.h(ui.Canvas, {
-        style: { size: { width: PLATE, height: PLATE } },
+        style: { size: { width: FACE, height: FACE } },
         onDraw: (d: ui.Draw) => draw(d, sage, chosen),
       });
       // While it asks, the ring is only a picture: the focus is on the two answers.
@@ -102,7 +137,16 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         focusKey,
         label: words,
         autoFocus: first,
-        style: { padding: 18, margin: { top: 14 }, border: 2, borderColor: GOLD, borderRadius: 8, background: "#3a2814" },
+        style: {
+          padding: 12,
+          margin: { top: 12 },
+          border: 2,
+          borderColor: first ? GOLD : BRONZE,
+          borderRadius: 4,
+          background: first ? "#4a3218" : "#24180d",
+          alignItems: "center",
+          justifyContent: "center",
+        },
         onPress,
       }, text(words, { color: INK, fontSize: 34, font: "game" }));
 
@@ -112,17 +156,36 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         text(p.name, { color: LOOKS[sages[selected].id].colour, fontSize: 84, font: "game" }),
         text(p.home, { color: INK, fontSize: 38, font: "game" }),
         text(p.age, { color: FAINT, fontSize: 30, font: "game" }),
-        ui.h(ui.Box, { style: { margin: { top: 18, bottom: 18 } } }, ornament("LocationDecoLine_01", 277, 64, GOLD)),
+        ui.h(ui.Box, { style: { margin: { top: 8, bottom: 14 } } }, ornament("LocationDecoLine_01", 312, 72, GOLD)),
         ...p.kit.map((line) => text(line, { color: INK, fontSize: 32, font: "game" })),
       ];
       const ask = asking
         ? [
-          text(only ? `This seed was made for ${p.name}.` : `You will be ${p.name} for this whole save.`, { color: FAINT, fontSize: 28, font: "game", margin: { top: 30 } }),
+          text(only ? `This seed was made for ${p.name}.` : `You will be ${p.name} for this whole save.`, { color: FAINT, fontSize: 28, font: "game", margin: { top: 22 } }),
           answer("begin", `Begin as ${p.name}`, true, () => finish(sages[selected])),
           only ? null : answer("back", "Choose again", false, () => show(selected, false)),
         ]
         : [];
-      return ui.h(ui.Box, { style: { flexDirection: "column", size: { width: PANEL } } }, ...lines, ...ask);
+      return ui.h(ui.Box, {
+        style: {
+          position: "relative",
+          size: { width: PANEL, height: PANEL_TALL },
+          background: PANEL_DARK,
+          border: 2,
+          borderColor: BRONZE,
+          borderRadius: 4,
+        },
+      },
+        braid(PANEL_TALL - 4),
+        asking ? null : watermark(sages[selected]),
+        ui.h(ui.Box, {
+          style: {
+            position: "absolute",
+            inset: { left: 92, top: 52 },
+            size: { width: PANEL - 132, height: PANEL_TALL - 56 },
+            flexDirection: "column",
+          },
+        }, ...lines, ...ask));
     };
 
     const view = (): ui.UiElement =>
@@ -137,10 +200,21 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
             justifyContent: "center",
           },
         },
-          text("Choose your sage", { color: INK, fontSize: 54, font: "game" }),
+          text("Choose your sage", { color: INK, fontSize: 56, font: "game" }),
           ornament("OptionSeparateMark_00", 228, 80, GOLD),
-          ui.h(ui.Box, { style: { flexDirection: "row", alignItems: "center", gap: { width: 80 } } },
+          ui.h(ui.Box, { style: { flexDirection: "row", alignItems: "center", gap: { width: 70 } } },
             ui.h(ui.Box, { style: { position: "relative", size: { width: RING, height: RING } } },
+              // the thin ring the medallions sit on
+              ui.h(ui.Box, {
+                style: {
+                  position: "absolute",
+                  inset: { left: RING / 2 - RADIUS, top: RING / 2 - RADIUS },
+                  size: { width: RADIUS * 2, height: RADIUS * 2 },
+                  border: 3,
+                  borderColor: "#5c4626",
+                  borderRadius: RADIUS,
+                },
+              }),
               ...sages.map((_, index) => medallion(index))),
             side(),
           ),
