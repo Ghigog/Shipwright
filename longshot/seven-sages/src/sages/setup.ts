@@ -1,6 +1,7 @@
 // A new Seven Sages save (#7, #8, #9, #10, #11, #12, #13). The sage is chosen once, the first time Link is in play on a save
-// with none stored, on the select screen, and never changes. Later loads of that save bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
-import { mapLoaded, state, update } from "longshot/game";
+// with none stored, on the select screen, and never changes. A Seven Sages seed names
+// its own sage. Later loads of that save bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
+import { flags, mapLoaded, state, update } from "longshot/game";
 import * as items from "longshot/items";
 import log from "longshot/log";
 import player from "longshot/player";
@@ -46,13 +47,19 @@ const inPlay = (): boolean => state().mode === "play" && player.state() !== null
 /** The save's sage, once chosen. */
 const storedSage = (): Sage | null => SAGES.find((s) => s.id === save.get(SAGE_KEY)) ?? null;
 
-/** The sage the player picks for a new save. Null: the screen was closed by a load. */
+/** The sage a Seven Sages seed was made for: the seed adds this flag to the game, and only its being there counts (longshot/clawshot).
+ *  Its items are placed for that sage, so no other can be picked. */
+const seedSage = (): Sage | null => SAGES.find((s) => flags.exists(`SevenSages.Seed.${s.id}`)) ?? null;
+
+/** The sage the player picks for a new save, or the seed's once they have seen it. Null: the screen was closed by a load. */
 async function pickSage(): Promise<Sage | null> {
-  const answer = await askSage(SAGES);
+  const seed = seedSage();
+  const answer = await askSage(SAGES, seed);
   if (answer === "cancelled") return null;
   if (answer === "unavailable") {
-    log.warn(`${SAGES[0].name} is used: this build cannot show the sage screen`);
-    return SAGES[0];
+    const sage = seed ?? SAGES[0];
+    log.warn(`${sage.name} is used: this build cannot show the sage screen`);
+    return sage;
   }
   return answer;
 }
@@ -67,6 +74,8 @@ function startKit(sage: Sage): void {
     token = Math.random().toString(36).slice(2);
     save.set(KIT_KEY, token);
     for (const e of kitOf(sage).items) {
+      // (a seed starts its sage with most of the kit already)
+      if ((items.held(e.item) ?? 0) >= e.count) continue;
       items.grant(e.item, { count: e.count, key: `kit/${token}/${e.item}` }).then(
         (r) => void wait.grants.set(e.item, r),
         (e2) => log.warn(`${sage.name}: ${e.item} was not granted: ${(e2 as Error).message}`),

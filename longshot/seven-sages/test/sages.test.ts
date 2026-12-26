@@ -103,6 +103,21 @@ export default {
     assert.deepEqual(travels(game), ["Graveyard"]);
     assert.ok(game.grants.some((g) => g.item === "Item_Hookshot"), "Impa's kit");
   },
+  "a seed made for a sage offers only that sage, and items it gave aren't given again": async (game, assert) => {
+    const bench = game as unknown as Bench;
+    game.setFlag("SevenSages.Seed.impa", 0);
+    game.setHeld("Item_Hookshot", 1);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 2);
+    const last = () => bench.mounted!.at(-1)!;
+    assert.ok(!press(last().element, "sage-saria") && !press(last().element, "back"), "no other sage");
+    (last().element as { props: { onClose(): void } }).props.onClose();
+    assert.ok(press(last().element, "begin"));
+    await seconds(game, 40);
+    assert.deepEqual(travels(game), ["Graveyard"]);
+    const items = game.grants.map((g) => g.item);
+    assert.ok(!items.includes("Item_Hookshot") && items.includes("Item_GlassTruth"), items.join());
+  },
   "a save keeps its sage: no load asks again": async (game, assert) => {
     pick(game, 1);
     game.enterMap("KokiriForest_Child", { age: "child" });

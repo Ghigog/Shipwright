@@ -37,12 +37,13 @@ function draw(d: ui.Draw, sage: Sage, chosen: boolean): void {
   }
 }
 
-/** Opens the screen over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus. */
-export function askSage(sages: readonly Sage[]): Promise<Answer> {
+/** Opens the screen over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus.
+ *  With `only`, that sage is shown and is the one that can be begun with. */
+export function askSage(sages: readonly Sage[], only: Sage | null = null): Promise<Answer> {
   if (typeof ui.Window !== "function" || typeof ui.mount !== "function") return Promise.resolve("unavailable");
   return new Promise<Answer>((resolve) => {
-    let selected = 0;
-    let asking = false;
+    let selected = only ? sages.indexOf(only) : 0;
+    let asking = only !== null;
     let finished = false;
     let mounted: ui.Mounted | null = null;
     let pause: { release(): void } | null = null;
@@ -108,9 +109,9 @@ export function askSage(sages: readonly Sage[]): Promise<Answer> {
       ];
       const ask = asking
         ? [
-          text(`You will be ${p.name} for this whole save.`, { color: "#b4b4c8", fontSize: 28, margin: { top: 36 } }),
+          text(only ? `This seed was made for ${p.name}.` : `You will be ${p.name} for this whole save.`, { color: "#b4b4c8", fontSize: 28, margin: { top: 36 } }),
           answer("begin", `Begin as ${p.name}`, true, () => finish(sages[selected])),
-          answer("back", "Choose again", false, () => show(selected, false)),
+          only ? null : answer("back", "Choose again", false, () => show(selected, false)),
         ]
         : [];
       return ui.h(ui.Box, { style: { flexDirection: "column", size: { width: PANEL } } }, ...lines, ...ask);
@@ -148,7 +149,7 @@ export function askSage(sages: readonly Sage[]): Promise<Answer> {
     // Back leaves the question. On the ring it brings the screen back: a save has to have its sage before anything else.
     function closed(): void {
       if (finished) return;
-      asking = false;
+      asking = only !== null;
       mounted?.unmount();
       open();
     }
