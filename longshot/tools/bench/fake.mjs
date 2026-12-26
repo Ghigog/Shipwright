@@ -61,6 +61,8 @@ export class FakeGame {
   notices = [];
   spawns = [];
   travels = [];
+  /** Buttons mods pressed for the player. The game here does nothing with them. */
+  presses = [];
   rules = [];
   shapes = [];
   lights = [];
@@ -525,7 +527,10 @@ export class FakeGame {
         // what the game's own read would be too, but for a button a mod's action takes
         const buttons = Object.fromEntries([...game.#pad.keys()].map((b) => [b, true]));
         return { buttons };
-      } },  actions: { add(o) {
+      } }, press: (button) => {
+        game.#need("input.write");
+        game.presses.push(button);
+      }, actions: { add(o) {
         const pressed = new Event();
         game.#actions.push({ keys: [o.key ?? o.keys ?? []].flat(), pressed });
         return { pressed, remove() {} };

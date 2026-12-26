@@ -13,6 +13,7 @@ import * as mirrorShield from "./items/mirror-shield.ts";
 import * as thrown from "./items/thrown.ts";
 import * as undead from "./items/undead.ts";
 import * as absent from "./sages/absent.ts";
+import * as character from "./sages/character.ts";
 import * as colours from "./sages/colours.ts";
 import * as select from "./sages/select.ts";
 import * as setup from "./sages/setup.ts";
@@ -31,6 +32,7 @@ import * as time from "./songs/time.ts";
 
 for (const feature of [
   absent,
+  character,
   colours,
   select,
   setup,
