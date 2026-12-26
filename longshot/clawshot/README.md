@@ -12,6 +12,9 @@ python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder \
   --clawshot /path/to/clawshot --romfs /path/to/your/romfs
 # fill and check only, no game files: writes spoiler.json, no mod
 python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder --clawshot /path/to/clawshot --logic-only
+# a real seed to play beside OoT Character Select (see below)
+python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder \
+  --clawshot /path/to/clawshot --romfs /path/to/your/romfs --beside "/path/to/OoT Character Select"
 # print the command and the kit
 python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder --dry-run
 ```
@@ -39,7 +42,19 @@ seed from there:
 
 The mod's half is `../seven-sages/src/sages/` (`sages.ts`, `kits.ts`). A test fails when the two disagree.
 A real seed also adds the flag `SevenSages.Seed.<id>` to the game's list, so the mod can tell whose seed it is by whether
-the flag exists. That has not been tried with game files.
+the flag exists. It was in the first real seed's flag list; the mod reading it in the game is untried.
+
+## Playing beside OoT Character Select
+
+Both mods change `RSDB/ActorInfo` and `GameData/GameDataList`. By its 4.3.1 source, Longshot takes each of those whole
+from the mod that is lowest in its list, so without a merge the seed loses its flags or the characters lose theirs.
+`--beside MOD` writes both mods' changes into the seed (`merge_beside.py`); `--merge-seed SEED` does it for a seed you have.
+
+- **Put the merged seed below the other mod in Longshot's list**, and make it again when that mod is updated.
+- Longshot merges the text archives and the size table by itself, so those stay as they are, apart from the seed's own
+  size entries for the two merged tables.
+- It stops, and says where, if both mods change one thing differently or share a file it doesn't know.
+- The merged seed holds game data and the other mod's rows. Keep it on your own computer.
 
 ## Checking that seeds can be finished
 
@@ -93,7 +108,7 @@ It is unit-tested on made-up records only. Wiring it into `plan.py` waits for th
 
 ## Known limits
 
-- **No real seed has been made or played.** `--logic-only` uses an upper bound on which gifts can move (the game
+- **No real seed has been played.** One was made from the game files (Impa, 2026-12-26). `--logic-only` uses an upper bound on which gifts can move (the game
   files can only hold more of them vanilla), so a real run may still refuse or differ. Rewriting Darunia's gift is
   untried in game.
 - **Untried in game: an adult who never drew the sword.** Clawshot's adult rules assume Link once did. If some adult event

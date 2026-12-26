@@ -1,6 +1,8 @@
 """Build a Seven Sages seed with Clawshot's own command line.
 
     python seven_sages.py --sage impa --seed abc --out DIR [--clawshot PATH] [--romfs DUMP] [--logic-only | --dry-run]
+    python seven_sages.py ... --beside MOD                    # also merge in what OoT Character Select changes
+    python seven_sages.py --merge-seed SEED --out DIR ... --beside MOD         # the same for a seed already made
 
 Clawshot runs from a temporary copy with patches/*.patch applied; your checkout is never written to.
 The seed is filled and proven from the sage's own age, home and kit (sages.toml, patches/0004). Kit items Clawshot has
@@ -29,6 +31,7 @@ PRESET_FILE = HERE / "preset.toml"
 UPSTREAM_FILE = HERE / "UPSTREAM"
 PATCH_DIR = HERE / "patches"
 LOGIC_ONLY = HERE / "logic_only.py"
+MERGE = HERE / "merge_beside.py"
 MODULE = "clawshot"
 START_ENV = "CLAWSHOT_SAGE_START"
 
@@ -204,23 +207,37 @@ def print_kit(report: dict, stream=None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--sage", required=True, help="rauru, saria, darunia, ruto, impa, nabooru or zelda")
-    parser.add_argument("--seed", required=True, help="a number, or any text (the same text gives the same seed)")
+    parser.add_argument("--sage", help="rauru, saria, darunia, ruto, impa, nabooru or zelda")
+    parser.add_argument("--seed", help="a number, or any text (the same text gives the same seed)")
     parser.add_argument("--out", required=True, type=Path, help="the output folder (empty or absent)")
     parser.add_argument("--clawshot", type=Path, default=None, help="a Clawshot checkout (default: $CLAWSHOT_DIR)")
     parser.add_argument("--romfs", type=Path, default=None, help="your romfs or dump folder (default: $OOT_ROMFS)")
+    parser.add_argument("--beside", type=Path, default=None, metavar="MOD",
+                        help="the folder of a mod to play the seed with (OoT Character Select); it is only read")
+    parser.add_argument("--merge-seed", type=Path, default=None, metavar="SEED",
+                        help="with --beside: copy this finished seed to --out and merge that, instead of making one")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the command and the kit report; run nothing")
     mode.add_argument(
         "--logic-only", action="store_true", help="fill and check without game files: spoiler only, no mod"
     )
     args = parser.parse_args(argv)
+    if args.merge_seed is not None:
+        if args.beside is None or args.sage or args.seed or args.dry_run or args.logic_only:
+            parser.error("--merge-seed goes with --beside, and without --sage, --seed, --dry-run or --logic-only")
+    elif not args.sage or not args.seed:
+        parser.error("--sage and --seed are needed to make a seed")
+    if args.beside is not None and (args.dry_run or args.logic_only):
+        parser.error("--beside changes a real seed's files, so it does not go with --dry-run or --logic-only")
 
     clawshot = args.clawshot or (Path(os.environ["CLAWSHOT_DIR"]) if os.environ.get("CLAWSHOT_DIR") else None)
     romfs = args.romfs or (Path(os.environ["OOT_ROMFS"]) if os.environ.get("OOT_ROMFS") else None)
     # Clawshot runs from another folder, so relative paths must be settled here.
     out = args.out.resolve()
     romfs = romfs.resolve() if romfs is not None else None
+    if args.beside is not None and not (args.beside / "romfs").is_dir():
+        print(f"error: --beside: no romfs folder in {args.beside}", file=sys.stderr)
+        return 2
     if not args.dry_run:
         if clawshot is None:
             print("error: give --clawshot PATH (or $CLAWSHOT_DIR) to run Clawshot", file=sys.stderr)
@@ -233,10 +250,33 @@ def main(argv: list[str] | None = None) -> int:
         if clawshot is None:
             return _run(args, None, romfs, out)
         with patched_copy(clawshot.resolve()) as copy:
+            if args.merge_seed is not None:
+                return merge_seed(args.merge_seed.resolve(), args.beside.resolve(), copy, romfs, out)
             return _run(args, copy, romfs, out)
     except (OverlayError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+
+
+def merge_beside(seed_dir: Path, mod: Path, clawshot: Path, romfs: Path) -> int:
+    """Merge ``mod`` into the finished seed ``seed_dir``, inside Clawshot (merge_beside.py)."""
+    command = [*_base_command(clawshot)[:-2], str(MERGE)]
+    command += ["--romfs", str(romfs), "--seed-dir", str(seed_dir), "--beside", str(mod)]
+    return subprocess.run(command, cwd=clawshot, env=_env(clawshot), check=False).returncode
+
+
+def merge_seed(seed: Path, mod: Path, clawshot: Path, romfs: Path, out: Path) -> int:
+    if not (seed / "romfs").is_dir():
+        raise OverlayError(f"--merge-seed: no romfs folder in {seed}")
+    if out.exists() and any(out.iterdir()):
+        raise OverlayError(f"--out must be empty or absent: {out}")
+    if out.is_relative_to(seed) or out.is_relative_to(mod):
+        raise OverlayError("--out must be outside the seed and the other mod")
+    shutil.copytree(seed, out, dirs_exist_ok=True)
+    code = merge_beside(out, mod, clawshot, romfs)
+    if code != 0:
+        shutil.rmtree(out)  # our own copy, so an unmerged one is never mistaken for a merged one
+    return code
 
 
 def _run(args: argparse.Namespace, clawshot: Path | None, romfs: Path | None, out: Path) -> int:
@@ -267,6 +307,10 @@ def _run(args: argparse.Namespace, clawshot: Path | None, romfs: Path | None, ou
     report["logic_only"] = args.logic_only
     (out / "seven_sages.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {out / 'seven_sages.json'}")
+    if args.beside is not None and (code := merge_beside(out, args.beside.resolve(), clawshot, romfs)) != 0:
+        print(f"error: the seed in {out} is NOT merged with {args.beside.name}; don't play them together",
+              file=sys.stderr)
+        return code
     return 0
 
 
