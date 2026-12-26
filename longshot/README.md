@@ -7,7 +7,7 @@ labelled `seven-sages-port`.
 | Folder | What it is |
 | --- | --- |
 | `seven-sages/` | The mod itself, a Longshot script mod in TypeScript |
-| `proof/` | A small separate mod for checking untested Longshot features in the game |
+| `proof/` | A separate mod for checking untested Longshot features in the game, and the climb test for Saria's Song |
 | `clawshot/` | The Seven Sages seed preset for the Clawshot randomizer |
 | `docs/` | What the original's enhancement preset needs in the remake |
 | `tools/bench/` | A small fake game, so the tests run without the game or Longshot |

@@ -11,6 +11,10 @@ const only = process.argv[3] ?? "";
 /** Each keybind setting's controller button, by its id. */
 const pads = Object.fromEntries(readFileSync(resolve(mod, "mod.toml"), "utf8").split("[[settings]]").slice(1)
   .map((t) => [/^id = "(.*)"/m.exec(t)?.[1], /^pad = "(\w+)"/m.exec(t)?.[1]]).filter(([, pad]) => pad));
+const keys = Object.fromEntries(readFileSync(resolve(mod, "mod.toml"), "utf8").split("[[settings]]").slice(1)
+  .map((t) => [/^id = "(.*)"/m.exec(t)?.[1], /^type = "keybind"/m.test(t) && /^default = "(.*)"/m.exec(t)?.[1]]).filter(([, key]) => key));
+const siteFile = resolve(mod, "sites.toml");
+const siteNames = existsSync(siteFile) ? [...readFileSync(siteFile, "utf8").matchAll(/^name = "(.*)"/gm)].map((m) => m[1]) : [];
 const permissions = (/^permissions = \[(.*)\]/m.exec(readFileSync(resolve(mod, "mod.toml"), "utf8"))?.[1].match(/[\w.]+/g)) ?? [];
 // Longshot has static imports only: import() throws in the game, so it fails here too (types may still use it).
 for (const f of readdirSync(resolve(mod, "src"), { recursive: true }).filter((f) => f.endsWith(".ts"))) {
@@ -55,6 +59,8 @@ for (const file of files.sort()) {
     }
     const game = new FakeGame();
     game.pads = pads;
+    game.keys = keys;
+    game.siteNames = siteNames;
     game.permissions = permissions;
     games.push(game);
     try {

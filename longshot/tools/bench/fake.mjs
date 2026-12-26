@@ -101,6 +101,9 @@ export class FakeGame {
       "damaged", "guarded", "lifted", "thrown", "dropped", "animated", "stopping"])
       this.#events[n] = new Event();
     this.gfx = { world: { shapes: this.shapes } };
+    this.snapshot = {};
+    this.siteNames ??= [];
+    this.sites = { reach: (name, { flags }) => ({ answer: this.siteNames.includes(name) && Number(flags) < (this.snapshot.on ?? 0) }) };
     this.input = { tapKey: (key) => (this.#keys.push(key), this) };
     this.modules = this.#modules();
   }
@@ -512,7 +515,7 @@ export class FakeGame {
         box: (a, b, s) => shape("box", a, null, s), billboard: (a, s) => shape("billboard", a, null, s) } },
       "longshot/input": { action(id, { consume = false } = {}) {
         if (consume) game.#need("input.write");
-        const entry = { keys: [id], pad: game.pads[id] ?? null, pressed: new Event(), consume };
+        const entry = { keys: [id, game.keys?.[id]], pad: game.pads[id] ?? null, pressed: new Event(), consume };
         game.#actions.push(entry);
         const release = () => void (game.#actions = game.#actions.filter((a) => a !== entry));
         const held = () => game.#pad.has(entry.pad);
@@ -537,6 +540,12 @@ export class FakeGame {
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),
         Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Fragment: "Fragment",
         Window: function Window() {}, Pressable: function Pressable() {},
+      },
+      // The mod's own hook sites. A site answers yes to a surface with no flags while the snapshot is on, as rules.toml says.
+      "longshot/hooks": {
+        sites: () => (game.#need("hooks.unsafe"), game.siteNames.map((name) => ({ name, built: true, why: "", hits: 0 }))),
+        publish: (values) => (game.#need("hooks.unsafe"), void Object.assign(game.snapshot, values)),
+        captures: () => ({ count: 0, dropped: 0, last: null, records: [] }),
       },
       "longshot/settings": { get: (id) => game.settings[id] ?? null, changed: new Event() },
     };

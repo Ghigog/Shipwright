@@ -1,11 +1,11 @@
 # Seven Sages proof
 
 A test mod that checks, in the game, the Longshot features the Seven Sages mod depends on.
-It changes saves, so use a spare one.
+It needs one OK in the launcher, as the climb test hooks the game's own code, and then a new build of the game.
 
 ## Running it
 
-1. Turn it on in the Mods tab and load a spare save.
+1. Turn it on in the Mods tab and load any save.
 2. Press **F3** for the items the checks need. **F4** goes to the next place (Hyrule Field, Goron City, Death
    Mountain Trail, Graveyard) and **F12** switches age.
    Then go to a field with an ordinary enemy. Stand near it, a bombable wall and a torch (all within 10 m).
@@ -26,6 +26,9 @@ It changes saves, so use a spare one.
 8. prices: for 30 seconds shop prices are 1 rupee. Open a shop to see it.
 9. navi: Navi speaks one line, if this build has her voice.
 10. travel: asks to travel to Hyrule Field. Last, because it leaves the map.
+
+**Climbing:** **End**, or Saria's Song, makes every wall climbable for 20 seconds (`sites.toml`, `rules.toml` and
+`src/climb.ts`). Its log lines start with `CLIMB`.
 
 A check that cannot run yet (no enemy or torch in reach) says so, and F7 tries it again.
 
