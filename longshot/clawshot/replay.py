@@ -46,6 +46,8 @@ def walk(result, start) -> tuple[bool, set[str], dict[str, set[tuple[str, int]]]
     while changed:
         changed = False
         for age in AGES:
+            if age != start.age and not counts.get("Time Travel"):
+                continue  # whatever the world says, the sage is only one age until they have changed it
             for name, tod in list(reached[age]):
                 if name == SPAWNS[start.age]:
                     continue  # home is given above, so a wrong way out of the native spawn can't help
