@@ -53,6 +53,7 @@ from the mod that is lowest in its list, so without a merge the seed loses its f
 - **Put the merged seed below the other mod in Longshot's list**, and make it again when that mod is updated.
 - Longshot merges the text archives and the size table by itself, so those stay as they are, apart from the seed's own
   size entries for the two merged tables.
+- Tried on the first real seed (Impa) with Character Select: all changes of both were there on a separate count. Not played yet.
 - It stops, and says where, if both mods change one thing differently or share a file it doesn't know.
 - The merged seed holds game data and the other mod's rows. Keep it on your own computer.
 
