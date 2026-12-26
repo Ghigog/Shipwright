@@ -3,7 +3,8 @@
     python seven_sages.py --sage impa --seed abc --out DIR [--clawshot PATH] [--romfs DUMP] [--logic-only | --dry-run]
 
 Clawshot runs from a temporary copy with patches/*.patch applied; your checkout is never written to.
-The sage's kit goes in as starting items where Clawshot allows; the rest is printed, never dropped silently.
+The seed is filled and proven from the sage's own age, home and kit (sages.toml, patches/0004). Kit items Clawshot has
+no start for are given by the Seven Sages mod; what the logic does not count on is printed, never dropped silently.
 The forced options (songs anywhere, the nine excluded checks, open forest) come from preset.toml and cannot be
 changed here. Python standard library only; Clawshot itself needs its own dependencies (see README.md).
 """
@@ -29,6 +30,7 @@ UPSTREAM_FILE = HERE / "UPSTREAM"
 PATCH_DIR = HERE / "patches"
 LOGIC_ONLY = HERE / "logic_only.py"
 MODULE = "clawshot"
+START_ENV = "CLAWSHOT_SAGE_START"
 
 
 class OverlayError(RuntimeError):
@@ -82,9 +84,9 @@ def patched_copy(clawshot: Path):
         yield copy
 
 
-def kit_report(sage: dict) -> tuple[list[str], list[dict]]:
-    """The kit items Clawshot can start with, and the original items it cannot (with the reason)."""
-    return list(sage["kit"]), [dict(item) for item in sage.get("not_passed", [])]
+def sage_start(sage_key: str, sage: dict) -> dict:
+    """What patches/0004 reads: whose seed it is, and where, when and with what beyond ``kit`` the sage begins."""
+    return {"sage": sage_key, "age": sage["age"], "region": sage["region"], "mod_items": list(sage["mod_items"])}
 
 
 def probe_forest_open(clawshot: Path | None) -> bool | None:
@@ -111,8 +113,11 @@ def chest_first() -> bool:
     return os.environ.get("CLAWSHOT_CHEST_FIRST") != "0"
 
 
-def _env(clawshot: Path) -> dict:
+def _env(clawshot: Path, start: Path | None = None) -> dict:
     env = dict(os.environ)
+    env.pop(START_ENV, None)
+    if start is not None:
+        env[START_ENV] = str(start)
     env["CLAWSHOT_CHEST_FIRST"] = "1" if chest_first() else "0"
     env["PYTHONPATH"] = str(clawshot / "src") + os.pathsep + env.get("PYTHONPATH", "")
     return env
@@ -146,7 +151,7 @@ def build_args(
     sage = sages[sage_key]
     forced = preset["forced"]
     options = preset["options"]
-    kit, not_passed = kit_report(sage)
+    kit = list(sage["kit"])
     seed = seed_number(seed_text)
 
     args = ["--seed", str(seed), "--out", str(out)]
@@ -176,11 +181,13 @@ def build_args(
         "sage": sage["name"],
         "age": sage["age"],
         "home": sage["home"],
+        "start_region": sage["region"],
         "seed_text": seed_text,
         "seed": seed,
         "chest_first": chest_first(),
-        "kit_passed": kit,
-        "kit_not_passed": not_passed,
+        "kit_from_seed": kit,
+        "kit_from_mod": list(sage["mod_items"]),
+        "kit_not_counted": [dict(item) for item in sage["uncounted"]],
     }
     return args, report
 
@@ -188,11 +195,11 @@ def build_args(
 def print_kit(report: dict, stream=None) -> None:
     stream = stream or sys.stdout
     print(f"sage: {report['sage']} (age {report['age']}, home {report['home']})", file=stream)
-    print(f"kit passed to Clawshot: {', '.join(report['kit_passed']) or 'none'}", file=stream)
-    if report["kit_not_passed"]:
-        print("kit NOT passed (Clawshot cannot start with these):", file=stream)
-        for item in report["kit_not_passed"]:
-            print(f"  - {item['item']}: {item['reason']}", file=stream)
+    print(f"kit the seed gives: {', '.join(report['kit_from_seed']) or 'none'}", file=stream)
+    if report["kit_from_mod"]:
+        print(f"kit the Seven Sages mod gives: {', '.join(report['kit_from_mod'])}", file=stream)
+    for item in report["kit_not_counted"]:
+        print(f"never relied on: {item['item']} ({item['reason']})", file=stream)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -250,7 +257,10 @@ def _run(args: argparse.Namespace, clawshot: Path | None, romfs: Path | None, ou
     if args.dry_run:
         return 0
 
-    done = subprocess.run(command, cwd=clawshot, env=_env(clawshot), check=False)
+    # In the temporary copy, so it goes when the run is over.
+    start = clawshot / "sage_start.json"
+    start.write_text(json.dumps(sage_start(args.sage, load_sages()[args.sage])), encoding="utf-8")
+    done = subprocess.run(command, cwd=clawshot, env=_env(clawshot, start), check=False)
     if done.returncode != 0:
         print(f"error: Clawshot exited with {done.returncode}; no sage report written", file=sys.stderr)
         return done.returncode

@@ -18,7 +18,37 @@ python seven_sages.py --sage impa --seed abc --out /path/to/empty/folder --dry-r
 
 `CLAWSHOT_DIR` and `OOT_ROMFS` can replace `--clawshot` and `--romfs`. `--seed` takes a number or any text. You need
 `git`, and either `uv` or a Python with Clawshot's dependency (`zstandard`). Besides Clawshot's `spoiler.json`, the
-output holds `seven_sages.json` (sage, age, home, kit passed and not passed).
+output holds `seven_sages.json` (sage, age, home, and the kit: what the seed gives, what the mod gives, what is never relied on).
+
+## Where each seed starts
+
+`sages.toml` says how each sage begins, and `patches/0004-sage-start.patch` (ticket 20) makes Clawshot fill and prove the
+seed from there:
+
+- **Age and home.** The search starts at the sage's home, at their age, instead of child Link's house.
+- **Kit.** The seed counts on every lasting item in the kit. Clawshot can't start with the Lens of Truth or the Gerudo
+  Card, so the Seven Sages mod gives those and the logic counts on them. Things that run out are never relied on.
+- **No second copy** of a kit item is hidden in the world; its place holds rupees. An upgrade loses one copy per level.
+- **Rauru, Impa and Nabooru become a child by the mod's Song of Time**: an ocarina, the song and a magic meter, in
+  Hyrule Field. The Door of Time can't open for them first, since it waits for two scenes only a child can play. The seed
+  always leaves those items in reach when a child is needed.
+- **Night, for those three,** counts only once the clock runs (after Zelda and the first walk into the field, as a child).
+- The mod takes a sage home on each load at their own age, so home counts as a place they can always get back to.
+
+**These seeds need the Seven Sages mod.** It sets the age and home, gives the rest of the kit and changes the song.
+
+The mod's half is `../seven-sages/src/sages/` (`sages.ts`, `kits.ts`). A test fails when the two disagree.
+A real seed also adds the flag `SevenSages.Seed.<id>` to the game's list, so the mod can tell whose seed it is by whether
+the flag exists. That has not been tried with game files.
+
+## Checking that seeds can be finished
+
+```sh
+python check_sages.py --seeds 20 --clawshot /path/to/clawshot     # every sage; --sages impa rauru for some
+```
+
+Every seed made with `--logic-only` is finished twice: by Clawshot's own search, and by `replay.py`, a plain walk from the
+sage's home that shares the rules but not the search. Both must take exactly the same items.
 
 ## Settings
 
@@ -66,12 +96,10 @@ It is unit-tested on made-up records only. Wiring it into `plan.py` waits for th
 - **No real seed has been made or played.** `--logic-only` uses an upper bound on which gifts can move (the game
   files can only hold more of them vanilla), so a real run may still refuse or differ. Rewriting Darunia's gift is
   untried in game.
-- **Age and home are not in the logic.** Clawshot cannot start elsewhere, so every seed is proven beatable for a
-  child at the normal spawn, not for an adult Rauru, Impa or Nabooru at their homes.
-- **Kits are partial.** Not passed: Deku Sticks and Nuts (Saria), Bombchu Bag (Darunia), Bunny Hood and Lens of Truth
-  (Impa), Gerudo Card (Nabooru). Something else has to give them.
-- **Tunics can still be found.** Darunia's Goron Tunic and Ruto's Zora Tunic each have a second copy that stays in
-  the world.
+- **Untried in game: an adult who never drew the sword.** Clawshot's adult rules assume Link once did. If some adult event
+  in the remake waits for that, a seed for Rauru, Impa or Nabooru could ask for something that isn't there yet.
+- **Tunics on a shop shelf stay for sale.** Every other copy of a sage's plain kit items leaves the world. A Gerudo Card
+  also stays at its native check, because Clawshot never moves it.
 - Ruto's open Zora's Fountain is not in the seed. Settings marked `missing` in `PRESET.md` are not applied.
 
 ## Updating the pin, and tests

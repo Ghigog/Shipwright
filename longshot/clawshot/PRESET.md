@@ -74,7 +74,7 @@ Count: matched 13, partial 3, missing 43, not needed 6.
 | `ShuffleSongs` | 3 | matched | `--shuffle Gift --songs anywhere` | forced for Seven Sages; `--songs` alone moves nothing, songs move with the `Gift` shuffle |
 | `ShuffleTokens` | 3 | matched | `--shuffle Token` | all 100 Gold Skulltulas; needs Chest, which is on |
 | `ShuffleWeirdEgg` | 2 | missing | - | Clawshot's trade shuffle is child Cucco/Letter only |
-| `StartingAge` | 1 | missing | - | Clawshot cannot start in another age (ticket 20); every seed starts as a child |
+| `StartingAge` | 1 | matched | `sages.toml`, `patches/0004` | each sage's own age, as the original does (ticket 20) |
 | `TieredChestPlacement` | 1 | missing | - | no Clawshot option |
 | `SkipEponaRace` | 1 | missing | - | no Clawshot option |
 | `SkipScarecrowsSong` | 1 | missing | - | no Clawshot option |

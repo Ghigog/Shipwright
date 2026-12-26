@@ -1,63 +1,75 @@
-# One table per Seven Sages sage. Kit names are Clawshot's own starting-item names (src/clawshot/generate/starting.py
-# CHOICES). `not_passed` lists the original kit items Clawshot cannot start with, and why.
-# Ages and homes are from soh/soh/Enhancements/randomizer/savefile.cpp (sSageDefinitions). Clawshot cannot start
-# in another age or place yet (its research list), so every seed starts as a normal child with the normal spawn.
+# One table per Seven Sages sage: what the seed's logic starts them with. The game side is ../seven-sages/src/sages
+# (sages.ts: age and home, kits.ts: the kit); test_seven_sages.py fails when the two disagree.
+#
+# age, home    as sages.ts has them (home is Longshot's travel name).
+# region       where that arrival is in Clawshot's world. When a place has an outer and an inner part it is the outer one,
+#              so the logic never starts further in than the sage does.
+# kit          Clawshot's own starting items (src/clawshot/starting.py CHOICES). The seed gives them, and counts on them.
+# mod_items    kit items Clawshot cannot start with. The Seven Sages mod gives them; the logic counts on them all the same.
+# uncounted    kit items the mod gives that no seed ever relies on, and why. Having them only makes a seed easier.
 
 [rauru]
 name = "Rauru"
 age = "adult"
-home = "Lon Lon Ranch, ranch tower"
-kit = ["Megaton Hammer", "Bow", "Light Arrows", "Magic Meter (Single)", "Stone of Agony"]
-not_passed = []
+home = "Hyrule Field"
+region = "Hyrule Field"
+kit = ["Megaton Hammer", "Bow", "Light Arrows", "Magic Meter (Single)"]
+mod_items = []
+uncounted = []
 
 [saria]
 name = "Saria"
 age = "child"
-home = "Sacred Forest Meadow, warp pad"
+home = "Sacred Forest Meadow"
+region = "SFM Entryway"              # the arrival is the south side, before the wolf's gate
 kit = ["Fairy Ocarina", "Sarias Song", "Magic Meter (Single)"]
-not_passed = [
-    { item = "Deku Sticks (stock)", reason = "Clawshot offers only Deku Stick Capacity, a bag upgrade, not the stock" },
-    { item = "Deku Nuts (stock)", reason = "Clawshot offers only Deku Nut Capacity, a bag upgrade, not the stock" },
+mod_items = []
+uncounted = [
+    { item = "Deku Sticks", reason = "they run out" },
+    { item = "Deku Nuts", reason = "they run out" },
 ]
 
 [darunia]
 name = "Darunia"
 age = "child"
-home = "Goron City, Darunia's room"
+home = "Goron City"
+region = "Goron City"
 kit = ["Bomb Bag", "Goron Bracelet", "Goron Tunic"]
-not_passed = [
-    { item = "Bombchu Bag", reason = "not a Clawshot starting item (Bombchu Bag is not in starting.CHOICES)" },
-]
+mod_items = []
+uncounted = [{ item = "Bombchus", reason = "they run out" }]
 
 [ruto]
 name = "Ruto"
 age = "child"
-home = "Zora's Fountain, tunnel exit"
+home = "Zora's Domain"
+region = "Zoras Domain"
 kit = ["Golden Scale", "Iron Boots", "Zora Tunic"]
-not_passed = []
+mod_items = []
+uncounted = []
 
 [impa]
 name = "Impa"
 age = "adult"
-home = "Graveyard, entrance"
+home = "Graveyard"
+region = "Graveyard"
 kit = ["Hookshot", "Magic Meter (Single)"]
-not_passed = [
-    { item = "Bunny Hood", reason = "masks are refused as starts (starting.validate)" },
-    { item = "Lens of Truth", reason = "Lens of Truth is refused as a start" },
-]
+mod_items = ["Lens of Truth"]
+uncounted = [{ item = "Bunny Hood", reason = "nothing in the logic asks for it outside the mask trades" }]
 
 [nabooru]
 name = "Nabooru"
 age = "adult"
-home = "Gerudo Fortress, gate exit"
+home = "Gerudo Fortress"
+region = "GF Outside Gate"
 kit = ["Hover Boots", "Mirror Shield"]
-not_passed = [
-    { item = "Gerudo Card", reason = "not a Clawshot starting item (Gerudo Card is not in starting.CHOICES)" },
-]
+mod_items = ["Gerudo Membership Card"]   # given as a world state by world.ts, not by kits.ts
+uncounted = []
 
 [zelda]
 name = "Zelda"
 age = "child"
-home = "Hyrule Castle courtyard, Zelda's spot"
+home = "Hyrule Castle"
+region = "Castle Grounds"
 kit = ["Farores Wind", "Nayrus Love", "Dins Fire", "Ocarina of Time", "Zeldas Lullaby", "Magic Meter (Double)"]
-not_passed = []
+mod_items = []
+uncounted = []
