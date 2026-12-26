@@ -61,6 +61,10 @@ export class FakeGame {
   notices = [];
   spawns = [];
   travels = [];
+  /** Buttons mods pressed for the player. The game here does nothing with them. */
+  presses = [];
+  /** What the player does with a window a mod shows, given its mount. */
+  onMount = null;
   rules = [];
   shapes = [];
   lights = [];
@@ -525,7 +529,10 @@ export class FakeGame {
         // what the game's own read would be too, but for a button a mod's action takes
         const buttons = Object.fromEntries([...game.#pad.keys()].map((b) => [b, true]));
         return { buttons };
-      } },  actions: { add(o) {
+      } }, press: (button) => {
+        game.#need("input.write");
+        game.presses.push(button);
+      }, actions: { add(o) {
         const pressed = new Event();
         game.#actions.push({ keys: [o.key ?? o.keys ?? []].flat(), pressed });
         return { pressed, remove() {} };
@@ -535,10 +542,12 @@ export class FakeGame {
         mount: (element) => {
           const m = { element, isMounted: true, update: (e) => (m.element = e), unmount: () => (m.isMounted = false), open() {}, close() {} };
           (game.mounted ??= []).push(m);
+          // (after mount() has returned, as a player's press would come)
+          if (game.onMount) queueMicrotask(() => m.isMounted && game.onMount(m));
           return m;
         },
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),
-        Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Fragment: "Fragment",
+        Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Canvas: "Canvas", Fragment: "Fragment",
         Window: function Window() {}, Pressable: function Pressable() {},
       },
       // The mod's own hook sites. A site answers yes to a surface with no flags while the snapshot is on, as rules.toml says.

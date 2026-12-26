@@ -44,3 +44,16 @@ No part is a yes, so #15 has no sub-tickets.
 - Impa: 130,60,170 / 72,33,94 / 186,148,208 / 72,33,94
 - Nabooru: 235,190,20 / 129,105,11 / 244,219,126 / 129,105,11
 - Zelda: 225,225,225 / 124,124,124 / 253,253,253 / 124,124,124
+
+## The sage's own model (#65)
+
+`src/sages/character.ts` makes the save's sage the character of snaildev99's
+[OoT Character Select](https://github.com/snaildev99/OoT-Character-Select) (0.2.2), when that mod is on. Confirmed in game: the mod
+runs on Longshot 4.3.1. Not yet seen in game: anything `character.ts` does.
+
+- The number is held to the sage's for the whole save. Ruto and Zelda have a child and an adult model, and change with Link.
+- A new model needs Link made again. An age change and a load do that. Otherwise Character Select does it as the - menu closes, so
+  the mod opens and closes that menu once by itself, after the sage is home.
+- To take the Characters page out of the - menu, move two files out of the installed `OoT Character Select/romfs/Sequence`:
+  `ImportantMenu.module.ainb` (L and ZL on Key Items) and `MinusMenu.module.ainb` (the way to the page). The game then uses its
+  own two. Keep `MinusMenuToMain.module.ainb`, which holds the swap. Read from its `mods/build.py`, not yet tried.

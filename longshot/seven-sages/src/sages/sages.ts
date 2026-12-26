@@ -1,4 +1,4 @@
-// The seven sages as data. The order is the sage setting's order: mod.toml's options list the same names in the same order.
+// The seven sages as data. The order is the select screen's: clockwise from the top of the ring, then the centre.
 // Ages and the original's homes come from soh's savefile.cpp (sSageDefinitions). Kits are not here yet; a kit can be a
 // field of its own on each entry when it comes.
 import type { Vec3 } from "longshot";

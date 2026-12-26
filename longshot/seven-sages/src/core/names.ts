@@ -11,3 +11,8 @@ export const MAGIC_MAX_FLAG = "PlayerStatus.MPMax";
 /** Enemies are `Enemy_*` by type. Bosses and arena fights must never be frozen or shoved. */
 export const isEnemy = (type: string): boolean => type.startsWith("Enemy_");
 export const isBoss = (type: string): boolean => /(^Boss_|DungeonBoss|MiddleBoss|DarkLink|Ganon)/.test(type);
+
+/** OoT Character Select's own flags (its mods/build.py and mods/field_swap.py); the game has them only with that mod on. The
+ *  number of the chosen character, kept in the save, and the switch that swaps Link in the field as the - menu closes. */
+export const CHARACTER_FLAG = "CharacterMenu_SelectedCharacter";
+export const CHARACTER_SWAP_FLAG = "CharacterMenu_FieldSwapPending";
