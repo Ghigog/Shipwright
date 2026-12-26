@@ -1,7 +1,7 @@
-// The select screen's words, ring and emblems (#8). sages.test.ts plays the screen itself.
+// The select screen's words, ring and pictures (#8). sages.test.ts plays the screen itself.
 import type { Tests } from "longshot/testing";
 import { SAGES } from "../src/sages/sages.ts";
-import { COLOURS, dimmed, EMBLEMS, panel, ringSpot } from "../src/sages/select.ts";
+import { LOOKS, panel, ringSpot } from "../src/sages/select.ts";
 
 const kit = (id: string) => panel(SAGES.find((s) => s.id === id)!).kit;
 
@@ -11,13 +11,10 @@ export default {
     // the original's own places (SevenSagesSelectMenu.cpp)
     assert.deepEqual(spots, [[0, -1000], [866, -500], [866, 500], [0, 1000], [-866, 500], [-866, -500], [0, 0]]);
   },
-  "every sage has a colour and an emblem inside its medallion": (_game, assert) => {
-    for (const { id } of SAGES) {
-      assert.match(COLOURS[id], /^#[0-9a-f]{6}$/);
-      assert.ok(EMBLEMS[id].length > 0, id);
-      for (const [x, y] of EMBLEMS[id].flat()) assert.ok(Math.abs(x) <= 1 && Math.abs(y) <= 1, `${id} ${x} ${y}`);
-    }
-    assert.equal(dimmed("#c832ff"), "#501466");
+  "every sage has their own picture and colour": (_game, assert) => {
+    const pictures = SAGES.map((s) => LOOKS[s.id].picture);
+    assert.equal(new Set(pictures).size, SAGES.length);
+    for (const s of SAGES) assert.match(LOOKS[s.id].colour, /^#[0-9a-f]{6}$/);
   },
   "the panel shows the home, the age and the kit the game gives, with amounts": (_game, assert) => {
     for (const sage of SAGES) {

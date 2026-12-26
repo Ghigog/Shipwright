@@ -1,4 +1,5 @@
-// The sage select screen (#8): drawing only. The ring, the emblems and the words are in select.ts. It fills the screen as a
+// The sage select screen (#8): drawing only. The ring, the words and the pictures' names are in select.ts. Every
+// picture is the game's own, shown by its name, so the mod carries none. It fills the screen as a
 // new game begins and the game is held still behind it. Choosing a medallion asks once more, as the choice is for the whole
 // save; Back returns to the ring, and the ring can't be left without a sage.
 // Namespace imports, so a build without a piece (the window, the pause) still loads; each use checks for it first.
@@ -7,7 +8,7 @@ import * as ui from "longshot/ui";
 import { save } from "longshot/storage";
 import log from "longshot/log";
 import { supports } from "../core/log.ts";
-import { COLOURS, dimmed, EMBLEMS, panel, ringSpot } from "./select.ts";
+import { LOOKS, panel, ringSpot } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
 /** The sage confirmed; "cancelled" when a load came first; "unavailable" when this build can't show the screen. */
@@ -15,26 +16,33 @@ export type Answer = Sage | "cancelled" | "unavailable";
 
 /** Virtual px of the 1920 x 1080 screen. */
 const RING = 860;
-const RADIUS = 300;
-const MEDALLION = 200;
+const RADIUS = 290;
+const PLATE = 250;
 const PANEL = 620;
+
+const INK = "#f4e8cc";
+const FAINT = "#b9a57f";
+const GOLD = "#c9a45c";
 
 const text = (words: string, style: ui.StyleProps): ui.UiNode => ui.h(ui.Text, { style }, words);
 
-/** A medallion: its rim, its face and its emblem. */
+/** One of the game's one-colour ornaments, in this colour. */
+const ornament = (name: string, width: number, height: number, tint: ui.Color): ui.UiNode =>
+  ui.h(ui.Canvas, {
+    style: { size: { width, height } },
+    onDraw: (d: ui.Draw) => d.image(`uiTexture:${name}`, { x: 0, y: 0, w: width, h: height, fit: "contain", tint }),
+  });
+
+/** A medallion on the round plate of the ocarina's song list. The chosen one is lit; the others wait in shade. */
 function draw(d: ui.Draw, sage: Sage, chosen: boolean): void {
-  const colour = chosen ? COLOURS[sage.id] : dimmed(COLOURS[sage.id]);
-  const mid = MEDALLION / 2;
-  const r = chosen ? mid - 6 : mid - 18;
-  if (sage.id !== "zelda") {
-    d.circle({ x: mid, y: mid, r, fill: colour });
-    d.circle({ x: mid, y: mid, r: r * 0.88, fill: "#14141e", stroke: null });
-    d.circle({ x: mid, y: mid, r: r * 0.8, fill: dimmed(colour) });
-  }
-  const size = r * (sage.id === "zelda" ? 0.95 : 0.66);
-  for (const shape of EMBLEMS[sage.id]) {
-    d.path({ points: shape.map(([x, y]) => [mid + x * size, mid + y * size] as const), closed: true, fill: colour });
-  }
+  const { picture, colour } = LOOKS[sage.id];
+  const mid = PLATE / 2;
+  const at = (name: string, size: number, tint?: ui.Color) => d.image(`mapIcon:${name}`, { x: mid, y: mid, size, tint });
+  if (chosen) at("OcarinaMelodyGlow_00", PLATE, colour);
+  at("OcarinaMelodyBg_00", 200, chosen ? undefined : "#8c8274");
+  at("OcarinaMelodyBgOutline_00", 200, chosen ? colour : "#7a6440");
+  if (sage.id === "zelda") at(picture, chosen ? 124 : 112, chosen ? colour : "#80704a");
+  else at(picture, chosen ? 148 : 132, chosen ? undefined : "#8c8274");
 }
 
 /** Opens the screen over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus.
@@ -65,12 +73,12 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       const chosen = index === selected;
       const style: ui.StyleProps = {
         position: "absolute",
-        inset: { left: (RING - MEDALLION) / 2 + spot.x * RADIUS, top: (RING - MEDALLION) / 2 + spot.y * RADIUS },
-        size: { width: MEDALLION, height: MEDALLION },
-        borderRadius: MEDALLION / 2,
+        inset: { left: (RING - PLATE) / 2 + spot.x * RADIUS, top: (RING - PLATE) / 2 + spot.y * RADIUS },
+        size: { width: PLATE, height: PLATE },
+        borderRadius: PLATE / 2,
       };
       const face = ui.h(ui.Canvas, {
-        style: { size: { width: MEDALLION, height: MEDALLION } },
+        style: { size: { width: PLATE, height: PLATE } },
         onDraw: (d: ui.Draw) => draw(d, sage, chosen),
       });
       // While it asks, the ring is only a picture: the focus is on the two answers.
@@ -94,22 +102,22 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         focusKey,
         label: words,
         autoFocus: first,
-        style: { padding: 18, margin: { top: 14 }, border: 2, borderColor: COLOURS[sages[selected].id], borderRadius: 12 },
+        style: { padding: 18, margin: { top: 14 }, border: 2, borderColor: GOLD, borderRadius: 8, background: "#3a2814" },
         onPress,
-      }, text(words, { color: "#ffffff", fontSize: 32, font: "game" }));
+      }, text(words, { color: INK, fontSize: 34, font: "game" }));
 
     const side = (): ui.UiNode => {
       const p = panel(sages[selected]);
       const lines = [
-        text(p.name, { color: COLOURS[sages[selected].id], fontSize: 84, font: "game" }),
-        text(p.home, { color: "#ffffff", fontSize: 36 }),
-        text(p.age, { color: "#b4b4c8", fontSize: 30 }),
-        ui.h(ui.Box, { style: { size: { width: PANEL, height: 2 }, background: "#ffffff30", margin: { top: 24, bottom: 24 } } }),
-        ...p.kit.map((line) => text(line, { color: "#ffffff", fontSize: 30 })),
+        text(p.name, { color: LOOKS[sages[selected].id].colour, fontSize: 84, font: "game" }),
+        text(p.home, { color: INK, fontSize: 38, font: "game" }),
+        text(p.age, { color: FAINT, fontSize: 30, font: "game" }),
+        ui.h(ui.Box, { style: { margin: { top: 18, bottom: 18 } } }, ornament("LocationDecoLine_01", 277, 64, GOLD)),
+        ...p.kit.map((line) => text(line, { color: INK, fontSize: 32, font: "game" })),
       ];
       const ask = asking
         ? [
-          text(only ? `This seed was made for ${p.name}.` : `You will be ${p.name} for this whole save.`, { color: "#b4b4c8", fontSize: 28, margin: { top: 36 } }),
+          text(only ? `This seed was made for ${p.name}.` : `You will be ${p.name} for this whole save.`, { color: FAINT, fontSize: 28, font: "game", margin: { top: 30 } }),
           answer("begin", `Begin as ${p.name}`, true, () => finish(sages[selected])),
           only ? null : answer("back", "Choose again", false, () => show(selected, false)),
         ]
@@ -122,13 +130,15 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         ui.h(ui.Box, {
           style: {
             size: { width: "100%", height: "100%" },
-            background: "#0a0a14",
+            background: "#1a110a",
+            radialGradient: { x: 0.34, y: 0.55, radius: 900, color: "#4a3218" },
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
           },
         },
-          text("Choose your sage", { color: "#ffffff", fontSize: 52, font: "game" }),
+          text("Choose your sage", { color: INK, fontSize: 54, font: "game" }),
+          ornament("OptionSeparateMark_00", 228, 80, GOLD),
           ui.h(ui.Box, { style: { flexDirection: "row", alignItems: "center", gap: { width: 80 } } },
             ui.h(ui.Box, { style: { position: "relative", size: { width: RING, height: RING } } },
               ...sages.map((_, index) => medallion(index))),
