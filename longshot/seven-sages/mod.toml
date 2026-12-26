@@ -16,14 +16,6 @@ permissions = ["state.read", "state.write", "actors.read", "actors.write", "acto
 builds = ["*"]
 
 [[settings]]
-id = "sage"
-type = "choice"
-label = "Sage"
-help = "The sage you play as, or Ask me to choose on a screen. Read once, when a new save first reaches the world. A save that has begun keeps its sage, so changing this never changes one."
-default = 7
-options = ["Rauru", "Saria", "Darunia", "Ruto", "Impa", "Nabooru", "Zelda", "Ask me"]
-
-[[settings]]
 id = "sages_away"
 type = "toggle"
 label = "Sages are out of the world"

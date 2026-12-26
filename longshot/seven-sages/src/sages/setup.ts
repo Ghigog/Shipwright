@@ -1,17 +1,14 @@
 // A new Seven Sages save (#7, #8, #9, #10, #11, #12, #13). The sage is chosen once, the first time Link is in play on a save
-// with none stored: from the setting when it names one, else from the select window. Later loads of that save bring the
-// sage home once. The mod has its own save folder (mod.toml: saves = "separate").
+// with none stored, on the select screen, and never changes. Later loads of that save bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
 import { mapLoaded, state, update } from "longshot/game";
 import * as items from "longshot/items";
 import log from "longshot/log";
 import player from "longshot/player";
-import settings from "longshot/settings";
 import { save } from "longshot/storage";
 import { meter, setMagic } from "../core/magic.ts";
 import { supports } from "../core/log.ts";
 import { bringHome } from "./home.ts";
 import { isMagic, kitOf, type Wear } from "./kits.ts";
-import { settingChoice } from "./select.ts";
 import { askSage } from "./select-view.ts";
 import { SAGES, type Sage } from "./sages.ts";
 import { applyWorld, worldFor, type Change } from "./world.ts";
@@ -49,15 +46,12 @@ const inPlay = (): boolean => state().mode === "play" && player.state() !== null
 /** The save's sage, once chosen. */
 const storedSage = (): Sage | null => SAGES.find((s) => s.id === save.get(SAGE_KEY)) ?? null;
 
-/** The sage for a new save: the setting's when it names one, else the one the player picks in the window. Null: the window
- *  was closed by a load. */
+/** The sage the player picks for a new save. Null: the screen was closed by a load. */
 async function pickSage(): Promise<Sage | null> {
-  const choice = settingChoice(settings.get("sage"));
-  if (choice !== "ask") return SAGES[choice];
   const answer = await askSage(SAGES);
   if (answer === "cancelled") return null;
   if (answer === "unavailable") {
-    log.warn(`${SAGES[0].name} is used: this build cannot show the sage window`);
+    log.warn(`${SAGES[0].name} is used: this build cannot show the sage screen`);
     return SAGES[0];
   }
   return answer;

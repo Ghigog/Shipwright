@@ -1,26 +1,48 @@
-// The sage select window (#8): drawing only. The ring and the panel's words are in select.ts. The game is held still
-// while the window is up, and the window comes back if it is closed before a sage is confirmed.
+// The sage select screen (#8): drawing only. The ring, the emblems and the words are in select.ts. It fills the screen as a
+// new game begins and the game is held still behind it. Choosing a medallion asks once more, as the choice is for the whole
+// save; Back returns to the ring, and the ring can't be left without a sage.
 // Namespace imports, so a build without a piece (the window, the pause) still loads; each use checks for it first.
 import * as game from "longshot/game";
 import * as ui from "longshot/ui";
 import { save } from "longshot/storage";
 import log from "longshot/log";
 import { supports } from "../core/log.ts";
-import { panelLines, RING } from "./select.ts";
+import { COLOURS, dimmed, EMBLEMS, panel, ringSpot } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
-/** The sage confirmed; "cancelled" when a load came first; "unavailable" when this build can't show the window. */
+/** The sage confirmed; "cancelled" when a load came first; "unavailable" when this build can't show the screen. */
 export type Answer = Sage | "cancelled" | "unavailable";
 
-const WIDTH = 1100;
-const HEIGHT = 680;
-const MEDALLION = { width: 220, height: 130, marginAll: 10 } as const;
+/** Virtual px of the 1920 x 1080 screen. */
+const RING = 860;
+const RADIUS = 300;
+const MEDALLION = 200;
+const PANEL = 620;
 
-/** Opens the window over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus. */
+const text = (words: string, style: ui.StyleProps): ui.UiNode => ui.h(ui.Text, { style }, words);
+
+/** A medallion: its rim, its face and its emblem. */
+function draw(d: ui.Draw, sage: Sage, chosen: boolean): void {
+  const colour = chosen ? COLOURS[sage.id] : dimmed(COLOURS[sage.id]);
+  const mid = MEDALLION / 2;
+  const r = chosen ? mid - 6 : mid - 18;
+  if (sage.id !== "zelda") {
+    d.circle({ x: mid, y: mid, r, fill: colour });
+    d.circle({ x: mid, y: mid, r: r * 0.88, fill: "#14141e", stroke: null });
+    d.circle({ x: mid, y: mid, r: r * 0.8, fill: dimmed(colour) });
+  }
+  const size = r * (sage.id === "zelda" ? 0.95 : 0.66);
+  for (const shape of EMBLEMS[sage.id]) {
+    d.path({ points: shape.map(([x, y]) => [mid + x * size, mid + y * size] as const), closed: true, fill: colour });
+  }
+}
+
+/** Opens the screen over the game and resolves with the player's answer. Starts with Rauru (the first sage) in focus. */
 export function askSage(sages: readonly Sage[]): Promise<Answer> {
   if (typeof ui.Window !== "function" || typeof ui.mount !== "function") return Promise.resolve("unavailable");
   return new Promise<Answer>((resolve) => {
     let selected = 0;
+    let asking = false;
     let finished = false;
     let mounted: ui.Mounted | null = null;
     let pause: { release(): void } | null = null;
@@ -38,50 +60,95 @@ export function askSage(sages: readonly Sage[]): Promise<Answer> {
 
     const medallion = (index: number): ui.UiNode => {
       const sage = sages[index];
+      const spot = ringSpot(index);
+      const chosen = index === selected;
+      const style: ui.StyleProps = {
+        position: "absolute",
+        inset: { left: (RING - MEDALLION) / 2 + spot.x * RADIUS, top: (RING - MEDALLION) / 2 + spot.y * RADIUS },
+        size: { width: MEDALLION, height: MEDALLION },
+        borderRadius: MEDALLION / 2,
+      };
+      const face = ui.h(ui.Canvas, {
+        style: { size: { width: MEDALLION, height: MEDALLION } },
+        onDraw: (d: ui.Draw) => draw(d, sage, chosen),
+      });
+      // While it asks, the ring is only a picture: the focus is on the two answers.
+      if (asking) return ui.h(ui.Box, { key: `picture-${sage.id}`, style }, face);
       return ui.h(ui.Pressable, {
+        key: sage.id,
         focusKey: `sage-${sage.id}`,
         label: sage.name,
         help: sage.home,
-        selected: selected === index,
-        autoFocus: index === selected,
-        style: { size: { width: MEDALLION.width, height: MEDALLION.height }, margin: MEDALLION.marginAll },
-        onFocus: () => show(index),
-        onPress: () => show(index),
-      }, ui.h(ui.Text, {}, sage.name));
+        selected: chosen,
+        autoFocus: chosen,
+        style,
+        onFocus: () => show(index, false),
+        onPress: () => show(index, true),
+      }, face);
     };
 
-    const view = (): ui.UiElement => {
-      const picked = sages[selected];
-      // The ring as three rows of three; Box with a flex direction stands in for the kit's Row, Column and Grid.
-      const rows: ui.UiNode[] = [0, 1, 2].map((r) =>
-        ui.h(ui.Box, { style: { flexDirection: "row" } },
-          ...RING.slice(r * 3, r * 3 + 3).map((index) => (index === null ? ui.h(ui.Box, {}) : medallion(index)))));
-      const panel = panelLines(picked).map((line) => ui.h(ui.Text, {}, line));
-      return ui.h(ui.Window, { title: "Choose your sage", width: WIDTH, height: HEIGHT, onClose: closed },
-        ui.h(ui.Box, { style: { flexDirection: "row", padding: 24 } },
-          ui.h(ui.Box, { style: { flexDirection: "column" } }, ...rows),
-          ui.h(ui.Box, { style: { flexDirection: "column", padding: 24 } },
-            ...panel,
-            ui.h(ui.Pressable, {
-              focusKey: "confirm",
-              label: `Confirm ${picked.name}`,
-              onPress: () => finish(picked),
-            }, ui.h(ui.Text, {}, `Confirm ${picked.name}`)),
+    const answer = (focusKey: string, words: string, first: boolean, onPress: () => void): ui.UiNode =>
+      ui.h(ui.Pressable, {
+        key: focusKey,
+        focusKey,
+        label: words,
+        autoFocus: first,
+        style: { padding: 18, margin: { top: 14 }, border: 2, borderColor: COLOURS[sages[selected].id], borderRadius: 12 },
+        onPress,
+      }, text(words, { color: "#ffffff", fontSize: 32, font: "game" }));
+
+    const side = (): ui.UiNode => {
+      const p = panel(sages[selected]);
+      const lines = [
+        text(p.name, { color: COLOURS[sages[selected].id], fontSize: 84, font: "game" }),
+        text(p.home, { color: "#ffffff", fontSize: 36 }),
+        text(p.age, { color: "#b4b4c8", fontSize: 30 }),
+        ui.h(ui.Box, { style: { size: { width: PANEL, height: 2 }, background: "#ffffff30", margin: { top: 24, bottom: 24 } } }),
+        ...p.kit.map((line) => text(line, { color: "#ffffff", fontSize: 30 })),
+      ];
+      const ask = asking
+        ? [
+          text(`You will be ${p.name} for this whole save.`, { color: "#b4b4c8", fontSize: 28, margin: { top: 36 } }),
+          answer("begin", `Begin as ${p.name}`, true, () => finish(sages[selected])),
+          answer("back", "Choose again", false, () => show(selected, false)),
+        ]
+        : [];
+      return ui.h(ui.Box, { style: { flexDirection: "column", size: { width: PANEL } } }, ...lines, ...ask);
+    };
+
+    const view = (): ui.UiElement =>
+      ui.h(ui.Window, { fullscreen: true, titleBar: false, onClose: closed },
+        ui.h(ui.Box, {
+          style: {
+            size: { width: "100%", height: "100%" },
+            background: "#0a0a14",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+          },
+        },
+          text("Choose your sage", { color: "#ffffff", fontSize: 52, font: "game" }),
+          ui.h(ui.Box, { style: { flexDirection: "row", alignItems: "center", gap: { width: 80 } } },
+            ui.h(ui.Box, { style: { position: "relative", size: { width: RING, height: RING } } },
+              ...sages.map((_, index) => medallion(index))),
+            side(),
           ),
         ),
       );
-    };
 
     const open = (): void => {
       mounted = ui.mount(view(), { focus: true });
     };
-    const show = (index: number): void => {
+    const show = (index: number, ask: boolean): void => {
+      if (finished || (index === selected && ask === asking)) return;
       selected = index;
+      asking = ask;
       mounted?.update(view());
     };
-    // Closing it without a choice brings it back: a save has to have its sage before anything else.
+    // Back leaves the question. On the ring it brings the screen back: a save has to have its sage before anything else.
     function closed(): void {
       if (finished) return;
+      asking = false;
       mounted?.unmount();
       open();
     }
@@ -95,7 +162,7 @@ export function askSage(sages: readonly Sage[]): Promise<Answer> {
     try {
       open();
     } catch (e) {
-      log.warn(`sage select: the window could not be shown: ${(e as Error).message}`);
+      log.warn(`sage select: the screen could not be shown: ${(e as Error).message}`);
       finish("unavailable");
     }
   });

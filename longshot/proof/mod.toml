@@ -33,9 +33,9 @@ help = "Runs the last check again."
 [[settings]]
 id = "kit"
 type = "keybind"
-label = "Give the test kit"
+label = "Give everything"
 default = "F3"
-help = "Gives the items the checks need, and fills hearts and magic."
+help = "Gives every item, and fills hearts and magic. Press it again to fill them again."
 
 [[settings]]
 id = "place"

@@ -1,8 +1,6 @@
 import type { FakeGame, Tests } from "longshot/testing";
+import { pick } from "./pick.ts";
 
-const pick = (game: FakeGame, sage: number): void => {
-  (game as unknown as { settings: Record<string, number> }).settings.sage = sage;
-};
 const seconds = (game: FakeGame, n: number): Promise<unknown> => game.frames(n * 30, { dt: 1 / 30 });
 /** The grants made so far, as "item" or "item xN" in the order they were made. */
 const granted = (game: FakeGame): string[] => game.grants.map((g) => (g.count > 1 ? `${g.item} x${g.count}` : g.item));

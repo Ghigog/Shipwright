@@ -63,6 +63,8 @@ export class FakeGame {
   travels = [];
   /** Buttons mods pressed for the player. The game here does nothing with them. */
   presses = [];
+  /** What the player does with a window a mod shows, given its mount. */
+  onMount = null;
   rules = [];
   shapes = [];
   lights = [];
@@ -540,10 +542,12 @@ export class FakeGame {
         mount: (element) => {
           const m = { element, isMounted: true, update: (e) => (m.element = e), unmount: () => (m.isMounted = false), open() {}, close() {} };
           (game.mounted ??= []).push(m);
+          // (after mount() has returned, as a player's press would come)
+          if (game.onMount) queueMicrotask(() => m.isMounted && game.onMount(m));
           return m;
         },
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),
-        Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Fragment: "Fragment",
+        Box: "Box", Row: "Row", Column: "Column", Text: "Text", Image: "Image", Icon: "Icon", Canvas: "Canvas", Fragment: "Fragment",
         Window: function Window() {}, Pressable: function Pressable() {},
       },
       // The mod's own hook sites. A site answers yes to a surface with no flags while the snapshot is on, as rules.toml says.

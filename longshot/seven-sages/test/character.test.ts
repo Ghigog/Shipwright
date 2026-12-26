@@ -1,13 +1,13 @@
 // The sage's own model through OoT Character Select (#65). The bench has no such mod, so a test sets its two flags itself and
 // plays the part of the game's - menu.
 import type { FakeGame, Tests } from "longshot/testing";
+import { pick } from "./pick.ts";
 import { characterFor } from "../src/sages/characters.ts";
 import { SAGES } from "../src/sages/sages.ts";
 
 const CHARACTER = "CharacterMenu_SelectedCharacter";
 const SWAP = "CharacterMenu_FieldSwapPending";
 interface Bench {
-  settings: Record<string, number>;
   writes: { flag?: string }[];
   presses: string[];
   loadSlot(n: number): void;
@@ -17,7 +17,7 @@ const bench = (game: FakeGame): Bench => game as unknown as Bench;
 const seconds = (game: FakeGame, n: number): Promise<unknown> => game.frames(n * 30, { dt: 1 / 30 });
 /** A new save as the sage at this place in SAGES, with Character Select on. */
 const begin = (game: FakeGame, sage: number): void => {
-  bench(game).settings.sage = sage;
+  pick(game, sage);
   game.setFlag(CHARACTER, 0).setFlag(SWAP, 0);
   game.enterMap("KokiriForest_Child", { age: "child" });
 };
@@ -109,7 +109,7 @@ export default {
     assert.equal(bench(game).presses.length, 2);
   },
   "without Character Select nothing is written or pressed": async (game, assert) => {
-    bench(game).settings.sage = 1;
+    pick(game, 1);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 60);
     assert.deepEqual(bench(game).writes.filter((w) => w.flag?.startsWith("CharacterMenu_")), []);
