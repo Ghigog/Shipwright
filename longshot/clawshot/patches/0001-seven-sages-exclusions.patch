@@ -1,0 +1,52 @@
+diff --git a/src/clawshot/app/schema.py b/src/clawshot/app/schema.py
+index 2dc93ea..909eac3 100644
+--- a/src/clawshot/app/schema.py
++++ b/src/clawshot/app/schema.py
+@@ -19,7 +19,7 @@ from clawshot.generate.fill import (
+     shuffled_locations,
+ )
+ from clawshot.generate.names import load as load_names
+-from clawshot.patch import gamedata, gifts
++from clawshot.patch import gamedata, gifts, scrubs
+ from clawshot.settings import CATALOG, validate_logic_overrides
+ from clawshot.world import merchants
+ from clawshot.world.load import WorldError, build_world, load_spec
+@@ -267,9 +267,8 @@ def _validate_exclusions(spec: dict, settings: Settings, effective: Settings, wo
+         settings = replace(settings, shuffle=tuple(kinds))
+         spec = gifts.logic_spec({"locations": {}, **spec}, settings)  # a spec's [locations] table is optional
+         _, world = prepare(spec, settings, seed=seed)
+-        effective, world = prepare(
+-            gifts.restrict_spec(spec, gifts.movable_checks(world, gifts.load())), settings, seed=seed
+-        )
++        spec = gifts.restrict_spec(spec, gifts.movable_checks(world, gifts.load()))
++        effective, world = prepare(spec, settings, seed=seed)
+         if settings.songs == "song":
+             songs = {name: (gifts.SONG_TYPE,) for name, item in world.items.items() if item.type == gifts.SONG_TYPE}
+             effective = replace(
+@@ -277,6 +276,10 @@ def _validate_exclusions(spec: dict, settings: Settings, effective: Settings, wo
+                 item_location_types={**effective.item_location_types, **songs},
+                 exclusive_location_types=(*effective.exclusive_location_types, gifts.SONG_TYPE),
+             )
++    if scrubs.SHUFFLE in settings.shuffle and "locations" in spec:
++        # As make_seed does: repeat scrub vendors keep their goods, or their "Buy" items find no shop shelf.
++        spec, settings, _ = scrubs.seed_setup(spec, effective)
++        effective, world = prepare(spec, settings, seed=seed)
+     validate_exclusions(world, effective)
+ 
+ 
+diff --git a/src/clawshot/patch/gifts.py b/src/clawshot/patch/gifts.py
+index 7bd84f5..30450aa 100644
+--- a/src/clawshot/patch/gifts.py
++++ b/src/clawshot/patch/gifts.py
+@@ -1667,7 +1667,10 @@ def movable_checks(world: World, rules: Mapping[str, Rule]) -> list[str]:
+         and loc.vanilla is not None
+         and loc.n64_only is None
+         and loc.keep_vanilla is None
+-        and not (name in ANCHORS and (world.progressive_copies_only or not free))
++        # Seven Sages: an anchor the player excluded moves, so it holds junk. Its source is unreachable there
++        # and logic never credits a copy Bracelet to child Link, so this only makes the fill stricter.
++        and not (name in ANCHORS and loc.vanilla not in getattr(loc, "excluded_items", ())
++                 and (world.progressive_copies_only or not free))
+     ]
+ 
+ 

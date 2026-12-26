@@ -1,0 +1,39 @@
+# The Seven Sages seed preset, as Clawshot options. PRESET.md has the verdict on every setting of the original
+# "Rando Seed Settings - Seven Sages.json". Values are Clawshot's own option values (python -m clawshot --help).
+
+# Forced for every Seven Sages seed: the wrapper always passes these and has no option to change them.
+[forced]
+songs = "anywhere"               # the sages who taught songs are gone (ticket 19)
+exclude_locations = [            # the nine checks no sage can reach; they must only hold junk (ticket 19)
+    "Song from Saria",           # Saria's song (Sacred Forest Meadow)
+    "GC Darunias Joy",           # Darunia's gift (Goron City)
+    "Sheik in Forest",
+    "Sheik in Crater",
+    "Sheik in Kakariko",
+    "Sheik at Temple",
+    "Sheik at Colossus",
+    "Sheik in Ice Cavern",
+    "ToT Light Arrows Cutscene",
+]
+forest = "open"                  # Mido steps aside and the forest exit is open (ticket 60); passed only if Clawshot lists it
+
+# Chosen by the preset; every value here is a Clawshot option that exists in this Clawshot version.
+[options]
+# Gift is Clawshot's word for gifts and songs. It was added so that songs can really be "anywhere" and the excluded
+# checks can hold junk: without it Saria's song, the Sheik songs and the rest keep their vanilla items and Clawshot
+# refuses the seed. It also shuffles NPC gifts, cutscene and boss rewards.
+shuffle = ["Chest", "Shop", "Scrub", "Token", "Gift"]   # ShuffleTokens, Shopsanity, ShuffleScrubs, ShuffleSongs
+dungeon_items = "own_dungeon"                  # Keysanity and BossKeysanity: Own Dungeon, the default
+door_of_time = "open"                          # DoorOfTime: Open
+shop_slots = 4                                 # ShopsanityCount
+shop_prices = "vanilla"                        # ShopsanityPrices is Balanced: no Clawshot match, so vanilla
+scrub_prices = "fixed"                         # ScrubsPrices: Fixed
+scrub_price = 10                               # ScrubsFixedPrice
+big_poe_count = 1                              # BigPoeTargetCount 1 (experimental)
+gerudo_fortress = "fast"                       # FortressCarpenters: Fast (experimental)
+shuffle_master_sword = true                    # ShuffleMasterSword (experimental; needs the logic below)
+starting_full_wallet = true                    # FullWallets (New Game only, selected wallet)
+
+# Logic overrides the options above need; Clawshot's own refusal explains each one.
+[logic]
+free_time_travel = true                        # required by shuffle_master_sword

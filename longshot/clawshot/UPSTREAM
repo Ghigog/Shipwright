@@ -1,0 +1,4 @@
+# Upstream Clawshot that the Seven Sages overlay runs. Pin only; no code is copied here.
+repo = https://github.com/hiKareeem/clawshot
+commit = 267abb866f8c476a868122a784d34c7a03790e2d
+license = MIT (upstream), Apache-2.0 for some bundled parts (see upstream NOTICE)

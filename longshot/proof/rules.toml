@@ -1,0 +1,24 @@
+# While the script has published on = 1, a wall with none of the tested flags answers climbable. "flags < on" is true
+# only for flags = 0 with on = 1; with on = 0 it is never true, and the game's own test decides.
+format = 1
+
+[[rule]]
+site = "climb.wall"
+when = { arg = "flags", lt = "snapshot.on" }
+answer = 1
+
+[[rule]]
+site = "climb.probe"
+when = { arg = "flags", lt = "snapshot.on" }
+answer = 1
+
+# How many hits were answered, and their surface types, for the log.
+[[rule]]
+site = "climb.wall"
+when = { arg = "flags", lt = "snapshot.on" }
+capture = { name = "wall", kind = "ring", values = ["type"] }
+
+[[rule]]
+site = "climb.probe"
+when = { arg = "flags", lt = "snapshot.on" }
+capture = { name = "probe", kind = "ring", values = ["type"] }

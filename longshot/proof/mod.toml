@@ -1,0 +1,59 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "ghigog/seven-sages-proof"
+name = "Seven Sages proof"
+version = "0.2.0"
+description = "Test mod: checks in the game the Longshot features the Seven Sages port relies on. F7 runs the next check, F10 repeats the last, End lets Link climb any wall for 20 seconds; results go to the log as PROOF lines."
+author = "Ghigog"
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+saves = "separate"
+multiplayer = "all"
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "navi", "storage", "hooks.unsafe"]
+snapshot = { on = "u32" }
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "check"
+type = "keybind"
+label = "Run the next check"
+default = "F7"
+help = "Runs the next check of the list and says in a notice what to look at. Results go to the log as PROOF lines."
+
+[[settings]]
+id = "repeat"
+type = "keybind"
+label = "Repeat the last check"
+default = "F10"
+help = "Runs the last check again."
+
+[[settings]]
+id = "kit"
+type = "keybind"
+label = "Give everything"
+default = "F3"
+help = "Gives every item, and fills hearts and magic. Press it again to fill them again."
+
+[[settings]]
+id = "place"
+type = "keybind"
+label = "Go to the next place"
+default = "F4"
+help = "Takes Link to Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
+
+[[settings]]
+id = "age"
+type = "keybind"
+label = "Switch age"
+default = "F12"
+help = "Makes Link the child or the adult."
+
+[[settings]]
+id = "climb"
+type = "keybind"
+label = "Climb any wall"
+default = "End"
+help = "Does what Saria's Song does: any wall can be climbed for 20 seconds."

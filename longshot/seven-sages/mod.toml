@@ -1,0 +1,31 @@
+#:schema https://longshot.magicbean.dev/schemas/mod.schema.json
+id = "ghigog/seven-sages"
+name = "Seven Sages"
+version = "0.1.0"
+description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
+author = "Ghigog"
+license = "GPL-3.0-or-later"
+api = "0.1"
+runtime = "js"
+entry = "src/main.ts"
+saves = "separate"
+multiplayer = "all"
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "actors.remove", "items.read", "items.grant", "ui.hud", "ui.window", "input.read", "input.write", "camera.write", "gfx.world", "storage"]
+
+[game]
+builds = ["*"]
+
+[[settings]]
+id = "sages_away"
+type = "toggle"
+label = "Sages are out of the world"
+default = false
+help = "Takes Saria, Darunia and Sheik out of the world, as you play in their place. Only for a Seven Sages seed: without one, their songs and gifts would be lost."
+
+[[settings]]
+id = "detonate"
+type = "keybind"
+label = "Set off a Bombchu"
+default = "Home"
+pad = "b"
+help = "While you target a running Bombchu, this sets it off. The rest of the time the button does what it always does."
