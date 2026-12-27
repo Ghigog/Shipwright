@@ -5,14 +5,7 @@ import rules from "longshot/rules";
 import settings from "longshot/settings";
 import log from "longshot/log";
 import { supports } from "./log.ts";
-
-/** Not seen in the game yet, any of them. */
-export const SCENES: readonly string[] = [
-  // Kaepora Gaebora's talk on the way into Hyrule Field.
-  "Dm_HrlField_0005",
-  // The scene after a song that is played freely: Saria answers hers from the forest.
-  "Dm_SY_Ocarina_SariaSong",
-];
+import { SCENES } from "./scenes.ts";
 
 export function start(): void {
   let held: { remove(): void }[] = [];

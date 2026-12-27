@@ -1,5 +1,5 @@
 import type { Tests } from "longshot/testing";
-import { SCENES } from "../src/core/cutscenes.ts";
+import { SCENES } from "../src/core/scenes.ts";
 
 export default {
   "each listed scene is skipped by its exact name": async (game, assert) => {
