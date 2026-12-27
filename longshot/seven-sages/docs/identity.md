@@ -49,11 +49,17 @@ No part is a yes, so #15 has no sub-tickets.
 
 `src/sages/character.ts` makes the save's sage the character of snaildev99's
 [OoT Character Select](https://github.com/snaildev99/OoT-Character-Select) (0.2.2), when that mod is on. Confirmed in game: the mod
-runs on Longshot 4.3.1. Not yet seen in game: anything `character.ts` does.
+runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Not yet seen in game: `cover.ts` and `gear.ts`.
 
 - The number is held to the sage's for the whole save. Ruto and Zelda have a child and an adult model, and change with Link.
 - A new model needs Link made again. An age change and a load do that. Otherwise Character Select does it as the - menu closes, so
-  the mod opens and closes that menu once by itself, after the sage is home.
+  the mod opens and closes that menu once by itself. A map change alone does not make Link again (read in the log).
+- `cover.ts` puts a dark cover with the sage's medallion over the picture, from a new save's first frame until the sage is made and
+  home. The sage is made before the journey (unless an age change will do it), so Link is not seen. It goes by itself after 60 s.
+- Saria, Darunia, Rauru, Impa and Nabooru have one model, used at both ages. No sage but Ruto and Zelda has a second in the game.
+- Link's adult gauntlets, Goron and Zora tunics, and Iron and Hover Boots are models of his size, drawn over the sage. `gear.ts`
+  hides them on every sage. They also hide some of the wearer's own materials by name (`Mt_Glove...`, `Mt_Boots...`, the tunic's), so
+  a sage whose model uses such a name could lose that part: to look for in game.
 - To take the Characters page out of the - menu, move two files out of the installed `OoT Character Select/romfs/Sequence`:
   `ImportantMenu.module.ainb` (L and ZL on Key Items) and `MinusMenu.module.ainb` (the way to the page). The game then uses its
   own two. Keep `MinusMenuToMain.module.ainb`, which holds the swap. Read from its `mods/build.py`, not yet tried.

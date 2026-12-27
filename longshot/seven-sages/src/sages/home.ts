@@ -13,9 +13,13 @@ import type { Sage } from "./sages.ts";
 const FIRST = 3;
 /** Seconds of play between looks. The game takes one travel in 8 seconds. */
 const AGAIN = 10;
-const MOST_TRIES = 12;
+/** Seconds after a step the game refused. */
+const REFUSED = 3;
+const MOST_TRIES = 20;
 
 let timer: Subscription | null = null;
+/** Whether a sage is on the way, so nothing else (the character swap) starts meanwhile. */
+export const travelling = (): boolean => timer !== null;
 const cancel = (): void => {
   timer?.off();
   timer = null;
@@ -23,9 +27,10 @@ const cancel = (): void => {
 
 /**
  * Gets the sage to their age and home, over as many maps and tries as it takes, then calls `done`. With `reloadAt`, Link
- * keeps his age and goes to that place instead (a load at the other age, #12).
+ * keeps his age and goes to that place instead (a load at the other age, #12). `first`: the seconds of play before each
+ * first step in a place. `failed` is called instead of `done` when the game never took him there.
  */
-export function bringHome(sage: Sage, done: () => void, reloadAt: string | null = null): void {
+export function bringHome(sage: Sage, done: () => void, failed: () => void, reloadAt: string | null = null, first = FIRST): void {
   cancel();
   let tries = 0;
   let arrived = "";
@@ -34,7 +39,7 @@ export function bringHome(sage: Sage, done: () => void, reloadAt: string | null 
   const loads = save.loaded.on(() => stop());
   // The clock starts again in each new map: the game is busy as a map begins.
   const leaves = mapLoading.on(() => {
-    if (timer) wait(FIRST);
+    if (timer) wait(first);
   });
   let goal: string | null = null;
 
@@ -47,9 +52,13 @@ export function bringHome(sage: Sage, done: () => void, reloadAt: string | null 
     timer = after(seconds, look);
   };
   const ask = async (what: string, request: Promise<{ done: boolean; map: string | null; why: string | null }>) => {
+    const asked = tries;
     try {
       const answer = await request;
-      if (!answer.done) log.info(`${sage.name}: ${what} not taken yet (${answer.why ?? "no reason"})`);
+      if (!answer.done) {
+        log.info(`${sage.name}: ${what} not taken yet (${answer.why ?? "no reason"})`);
+        if (timer && asked === tries) wait(REFUSED);
+      }
       return answer;
     } catch (e) {
       log.warn(`${sage.name}: ${what} failed: ${(e as Error).message}`);
@@ -65,7 +74,8 @@ export function bringHome(sage: Sage, done: () => void, reloadAt: string | null 
     }
     if (++tries > MOST_TRIES) {
       log.warn(`${sage.name}: could not be taken home; the next load tries again`);
-      return stop();
+      stop();
+      return failed();
     }
     wait(AGAIN);
     if (reloadAt === null && state().age !== sage.age) void ask(`becoming ${sage.age}`, player.setAge(sage.age));
@@ -76,5 +86,5 @@ export function bringHome(sage: Sage, done: () => void, reloadAt: string | null 
       });
     }
   };
-  wait(FIRST);
+  wait(first);
 }

@@ -7,6 +7,8 @@ interface Drawn {
 interface Screen {
   element: unknown;
   isMounted: boolean;
+  isOpen: boolean;
+  surface: string | null;
 }
 export interface Bench {
   held: boolean;
@@ -21,6 +23,14 @@ export function press(node: unknown, key: string): boolean {
   if (props?.focusKey === key && props.onPress) return props.onPress(), true;
   return (props?.children ?? []).flat().some((c) => press(c, key));
 }
+
+/** The sage screens shown so far, open or not: every mounted view but the cover, which is on the HUD. */
+export const screens = (game: FakeGame): Screen[] =>
+  ((game as unknown as Bench).mounted ?? []).filter((m) => m.surface !== "hud");
+
+/** Whether the cover is up. */
+export const covered = (game: FakeGame): boolean =>
+  ((game as unknown as Bench).mounted ?? []).some((m) => m.surface === "hud" && m.isMounted);
 
 /** Picks this sage, by their place in SAGES, when the screen opens. */
 export function pick(game: FakeGame, sage: number): void {
