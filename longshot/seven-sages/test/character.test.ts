@@ -68,7 +68,7 @@ export default {
     for (let i = 0; i < 3000 && bench(game).travels.length === 0; i++) {
       const before = game.flag(CHARACTER);
       await game.frames(1, { dt: 1 / 30 });
-      if (game.state().age !== age) numbers.set((age = game.state().age!), before);
+      if (game.state().age !== age) numbers.set((age = game.state().age!), before!);
     }
     assert.deepEqual([...numbers], [["adult", 8], ["child", 4]]);
   },
