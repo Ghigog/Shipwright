@@ -1,29 +1,32 @@
-// Scenes the mod skips, by the game's own event names. Longshot tells the event's script it was skipped, as the player's own skip
-// does, and an event with no answer to that can leave the game waiting. So each name here must first have been seen to skip
-// cleanly in the game; the names are the game's files in Event/EventFlow.
-import rules from "longshot/rules";
-import settings from "longshot/settings";
+// Skips the game's scenes, the way the game's own skip-all does: rules.toml sets its bit on each event by name, and this publishes
+// the switch. (Longshot's rules.skips takes the names but the scenes still play, seen in the game.) A scene can also give an item
+// or move the story on, so item gets, map changes and songs are left alone.
+import { frame } from "longshot/game";
+import { captures, publish, sites } from "longshot/hooks";
 import log from "longshot/log";
-import { supports } from "./log.ts";
-import { SCENES } from "./scenes.ts";
+import settings from "longshot/settings";
+
+/** The game's own bit for "skip every event". */
+const SKIP = 4;
+
+const seen = new Set<string>();
 
 export function start(): void {
-  let held: { remove(): void }[] = [];
-  const apply = (): void => {
-    for (const r of held) r.remove();
-    held = [];
-    if (settings.get("skip_cutscenes") === false) return;
-    if (!supports("rules.skips.add", "skipping cutscenes")) return;
-    for (const event of SCENES) {
-      try {
-        held.push(rules.skips.add({ event }));
-      } catch (e) {
-        log.warn(`cutscenes: ${event} can't be skipped: ${(e as Error).message}`);
-      }
-    }
-  };
+  if (!sites().some((s) => s.name === "event.skipName" && s.built)) {
+    log.warn("cutscenes: this build of the game lacks event.skipName, so they play");
+    return;
+  }
+  const apply = (): void => publish({ skipBits: settings.get("skip_cutscenes") === false ? 0 : SKIP });
   apply();
   settings.changed.on(({ id }) => {
     if (id === "skip_cutscenes") apply();
+  });
+  // Each name once, so that a scene that goes wrong can be found.
+  frame.on(() => {
+    for (const { text, values } of captures("scene").records) {
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      log.info(`scene: ${text}${(Number(values[0]) & SKIP) !== 0 ? ", skipped" : ""}`);
+    }
   });
 }

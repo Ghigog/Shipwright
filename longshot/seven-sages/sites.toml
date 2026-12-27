@@ -91,3 +91,17 @@ args = ["x19:ptr:cct", "w10:u32:flags"]
 signature_offset = 0x4c
 signature = "3940b54a 370001ea 91002108"
 builds.e0f3ccfa = { fn = "f_8322d2f0", offset = 0x4c }
+
+# ---- scenes ----
+
+[[site]]
+name = "event.skipName"
+doc = "The event manager has loaded its flags for one event (x23: the event, its name's pointer at +8), before the skip-all test"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x23:ptr:event", "w8:u32:flags"]
+signature_offset = 0x6ec
+signature = "b940ba68 37100108 b940ba68 36180168"
+guards = [{ offset = 0x6dc, signature = "f879d917 b4000ef7 397c92e8 370001e8" }]
+builds.e0f3ccfa = { fn = "f_83b6b870", offset = 0x6ec }
