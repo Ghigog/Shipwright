@@ -52,7 +52,7 @@ export default {
     assert.equal(game.state().age, "adult");
     assert.deepEqual(travels(game), ["Graveyard"]);
   },
-  "loading the save goes home again, but not at the other age": async (game, assert) => {
+  "loading the save goes home again, at either age": async (game, assert) => {
     pick(game, 1);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 40);
@@ -64,7 +64,7 @@ export default {
     load(game, 0);
     game.enterMap("Hyrule Field", { age: "adult" });
     await seconds(game, 40);
-    assert.equal(travels(game).length, 2, "an adult Saria stays where the save is");
+    assert.equal(travels(game).length, 3, "an adult Saria goes home too");
     assert.equal(game.state().age, "adult");
   },
   "the setting never changes a save that has begun": async (game, assert) => {
@@ -183,14 +183,15 @@ export default {
     assert.deepEqual(travels(game), ["Hyrule Castle", "Hyrule Castle"], "sent to the castle again");
     assert.equal(game.state().age, "adult", "no age change");
   },
-  "at the other age, Darunia is left where the save is": async (game, assert) => {
-    pick(game, 2);
+  "a child Nabooru, who has no fortress to go to, is taken to Hyrule Field": async (game, assert) => {
+    pick(game, 5);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 40);
-    assert.deepEqual(travels(game), ["Goron City"]);
+    assert.deepEqual(travels(game), ["Gerudo Fortress"]);
     load(game, 0);
-    game.enterMap("Hyrule Field", { age: "adult" });
+    game.enterMap("Hyrule Field", { age: "child" });
     await seconds(game, 40);
-    assert.deepEqual(travels(game), ["Goron City"], "no trip at the other age");
+    assert.deepEqual(travels(game), ["Gerudo Fortress", "Hyrule Field"]);
+    assert.equal(game.state().age, "child", "no age change");
   },
 } satisfies Tests;

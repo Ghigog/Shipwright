@@ -6,6 +6,7 @@ import { flags, frame, state } from "longshot/game";
 import log from "longshot/log";
 import { save } from "longshot/storage";
 import { CHARACTER_FLAG } from "../core/names.ts";
+import { isCovered } from "./cover.ts";
 
 /** The actors' files (Pack/Actor). */
 const GEAR = [
@@ -19,8 +20,11 @@ const GEAR = [
 
 /** Seconds between looks. The game may show a piece again, such as when it is put on. */
 const EVERY = 0.25;
+/** For this long after a cover goes, and under it, every frame is looked at: Link's gauntlets were seen for a moment after a load. */
+const FRESH = 3;
 
 let clock = 0;
+let fresh = 0;
 const said = new Set<string>();
 
 function hide(): void {
@@ -38,7 +42,8 @@ function hide(): void {
 export function start(): void {
   frame.on(({ dt }) => {
     clock += dt;
-    if (clock < EVERY || state().mode !== "play") return;
+    fresh = isCovered() ? FRESH : fresh - dt;
+    if ((clock < EVERY && fresh <= 0) || state().mode !== "play") return;
     clock = 0;
     hide();
   });

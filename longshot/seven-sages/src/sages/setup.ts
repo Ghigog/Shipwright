@@ -1,6 +1,6 @@
 // A new Seven Sages save (#7, #8, #9, #10, #11, #12, #13). The sage is chosen once, the first time Link is in play on a save
-// with none stored, on the select screen, and never changes. A Seven Sages seed names its own sage. Later loads of that save
-// bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
+// with none stored, on the select screen, and never changes. A Seven Sages seed names its own sage. Each later load of that
+// save brings the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
 import { flags, frame, mapLoaded, state, update } from "longshot/game";
 import * as items from "longshot/items";
 import log from "longshot/log";
@@ -157,19 +157,16 @@ async function begin(): Promise<void> {
   if (!sage || gen !== generation) return;
   setPicking(false);
   if (stored === null) save.set(SAGE_KEY, sage.id);
-  // Once settled, a sage at the other age stays where the save is, unless they have a reload place (#12).
+  // Every load takes the sage home, so that nobody is stuck in a seed. Once settled, one at the other age keeps it (#12).
   const settled = save.get(HOME_DONE_KEY) === true;
   const otherAge = settled && state().age !== sage.age;
   const arrived = (): void => {
     if (!otherAge) save.set(HOME_DONE_KEY, true);
     whenRight(MAKE, uncover);
   };
-  if (otherAge && sage.reload === null) uncover();
-  else {
-    cover(sage);
-    // Link is made as the sage first, so the sage is who arrives.
-    whenRight(MAKE, () => bringHome(sage, arrived, uncover, otherAge ? sage.reload : null, QUICK));
-  }
+  cover(sage);
+  // Link is made as the sage first, so the sage is who arrives.
+  whenRight(MAKE, () => bringHome(sage, arrived, uncover, otherAge ? sage.reload : null, QUICK));
   todo = save.get(WORLD_DONE_KEY) === true ? null : worldFor(sage);
   startKit(sage);
   openWorld();
