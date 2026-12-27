@@ -1,38 +1,54 @@
 // Song of Time: change age anywhere (#30).
 import type { Vec3 } from "longshot";
-import { mapLoaded, state, update } from "longshot/game";
+import { frame, mapLoaded, state, update } from "longshot/game";
 import player from "longshot/player";
+import { save } from "longshot/storage";
 import { say } from "../core/log.ts";
 import { meter, setMagic } from "../core/magic.ts";
 import { onFreeSong } from "../core/songs.ts";
 import { SONG_COST } from "../core/units.ts";
+import { whenRight } from "../sages/character.ts";
+import { cover, uncover } from "../sages/cover.ts";
+import { SAGES } from "../sages/sages.ts";
 
 /** The game starts Link at a map's entrance. A move there can be lost while his arrival plays, so it is looked at again. */
 const NEAR = 2;
 const LOOK_AGAIN = 0.5;
 const MOST_TRIES = 6;
+/** Real seconds the dark takes to come (cover.ts), before the game starts to change the age. */
+const DARK = 0.35;
+/** The longest real seconds the player waits in the dark for the character of the new age. */
+const MADE = 12;
 
 /** The place a map shows, whichever age it is for: "HyruleField_Child" and "HyruleField_Adult" are the same field. */
 const place = (map: string | null): string => (map ?? "").replace(/_(Child|Adult)$/, "");
 
+/** Shows the picture again once Link looks as he should at this age. */
+const arrived = (): void => whenRight(MADE, uncover);
+
 /** Once the other age's map is there, puts Link back where he played. A different place has other ground, so there he stays put. */
-function returnTo(at: Vec3, from: string): void {
+function returnTo(at: Vec3 | null, from: string): void {
   const loaded = mapLoaded.on(({ map }) => {
     loaded.off();
-    if (place(map) !== from) return;
+    const back = place(map) === from ? at : null;
     let tries = 0;
     let wait = 0;
     const watch = update.on(({ dt }) => {
-      if (place(state().map) !== from) return watch.off();
+      const end = (): void => {
+        watch.off();
+        arrived();
+      };
+      if (place(state().map) !== place(map)) return end();
       if (state().mode !== "play") return;
       wait -= dt;
       if (wait > 0) return;
       const now = player.state()?.position;
       if (!now) return;
-      const there = Math.hypot(now.x - at.x, now.z - at.z) < NEAR;
+      if (!back) return end();
+      const there = Math.hypot(now.x - back.x, now.z - back.z) < NEAR;
       // (there at the first look: it may still be the spot he left, so it is looked at once more)
-      if ((there && tries > 0) || ++tries > MOST_TRIES) return watch.off();
-      if (!there) player.setPosition(at, { exact: true });
+      if ((there && tries > 0) || ++tries > MOST_TRIES) return end();
+      if (!there) player.setPosition(back, { exact: true });
       wait = LOOK_AGAIN;
     });
   });
@@ -45,18 +61,26 @@ export function start(): void {
     if (!age) return refuse();
     const at = player.state()?.position ?? null;
     const from = place(state().map);
-    player.setAge(age === "child" ? "adult" : "child").then(
-      (r) => {
-        if (!r.done) refuse();
-        else if (at) returnTo(at, from);
-      },
-      () => refuse(),
-    );
+    // The dark comes first, so neither Link walking off nor his arrival is seen.
+    cover(SAGES.find((s) => s.id === save.get("sage")) ?? null);
+    let dark = 0;
+    const wait = frame.on(({ dt }) => {
+      if ((dark += dt) < DARK) return;
+      wait.off();
+      player.setAge(age === "child" ? "adult" : "child").then(
+        (r) => {
+          if (r.done) returnTo(at, from);
+          else refuse();
+        },
+        () => refuse(),
+      );
+    });
   });
 }
 
 /** The song did nothing, so the magic it cost goes back. */
 function refuse(): void {
+  uncover();
   const m = meter();
   if (m) setMagic(m.current + SONG_COST);
   say("song-of-time", "The Song of Time didn't work here. Your magic is back.", 4);

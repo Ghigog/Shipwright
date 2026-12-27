@@ -11,6 +11,8 @@ import type { Sage } from "./sages.ts";
 const LONGEST = 60;
 /** Virtual px of the 1920 x 1080 screen. */
 const MEDALLION = 360;
+/** Seconds the dark takes to come and to go. */
+const FADE = 0.25;
 
 let mounted: ui.Mounted | null = null;
 let left = 0;
@@ -23,6 +25,8 @@ const view = (sage: Sage | null): ui.UiElement =>
       inset: { left: 0, top: 0 },
       size: { width: "100%", height: "100%" },
       background: "#1a110a",
+      enter: { opacity: 0, duration: FADE },
+      exit: { opacity: 0, duration: FADE },
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",

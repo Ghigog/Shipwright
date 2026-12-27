@@ -1,4 +1,5 @@
 import type { Tests } from "longshot/testing";
+import { covered, pick } from "./pick.ts";
 
 export default {
   "Song of Time switches adult to child and back, for half a meter each": async (game, assert) => {
@@ -6,12 +7,12 @@ export default {
     game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
     await game.frames(2);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     assert.equal(game.state().age, "child", "child now");
     assert.equal(game.flag("PlayerStatus.MP"), 120, "paid half");
     game.setFlag("PlayerStatus.MP", 240);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     assert.equal(game.state().age, "adult", "adult again");
   },
   "Link comes back to the spot he played at, not the map's entrance": async (game, assert) => {
@@ -20,18 +21,32 @@ export default {
     game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
     await game.frames(2);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     game.setPlayer({ position: { x: 0, y: 0, z: 0 } });
     await game.frames(120);
     const at = game.player()!.position!;
     assert.deepEqual([at.x, at.z], [spot.x, spot.z]);
+  },
+  "the dark comes before the age changes, and goes once Link is back": async (game, assert) => {
+    pick(game, 1);
+    game.enterMap("HyruleField_Child", { age: "child" }).setPlayer({ life: 12, maxLife: 12 });
+    await game.frames(60 * 40);
+    assert.ok(!covered(game), "Saria is home");
+    game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
+    await game.frames(2);
+    game.playSong("songOfTime");
+    await game.frames(70);
+    assert.ok(covered(game) && game.state().age === "child", "dark, and still a child");
+    await game.frames(240);
+    assert.equal(game.state().age, "adult");
+    assert.ok(!covered(game));
   },
   "with too little magic the age stays put": async (game, assert) => {
     game.enterMap("test-field", { age: "adult" }).setPlayer({ life: 12, maxLife: 12 });
     game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 119);
     await game.frames(2);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     assert.equal(game.state().age, "adult");
     assert.equal(game.flag("PlayerStatus.MP"), 119, "magic kept");
   },
@@ -41,7 +56,7 @@ export default {
     game.setActor("block", { file: "Obj_SongOfTimeBlock_A_01", position: { x: 2, y: 0, z: 0 } });
     await game.frames(2);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     assert.equal(game.state().age, "adult", "no age change");
     assert.equal(game.flag("PlayerStatus.MP"), 240, "no magic taken");
   },
@@ -51,7 +66,7 @@ export default {
     game.setActor("block", { file: "Obj_SongOfTimeBlock_A_01", position: { x: 30, y: 0, z: 0 } });
     await game.frames(2);
     game.playSong("songOfTime");
-    await game.frames(66);
+    await game.frames(90);
     assert.equal(game.state().age, "child");
   },
 } satisfies Tests;
