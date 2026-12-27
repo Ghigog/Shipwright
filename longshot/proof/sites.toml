@@ -116,6 +116,17 @@ signature_offset = 0x50
 signature = "b961c2a8 7100091f 54000062 52800429"
 builds.e0f3ccfa = { fn = "f_83234140", offset = 0x50 }
 
+[[site]]
+name = "climb.flag"
+doc = "The climb has loaded a wall point's flags (bit 0: climbable), before the test that lets go when no point has it (x19: its component)"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x19:ptr:cct", "w10:u32:flags"]
+signature_offset = 0x4c
+signature = "3940b54a 370001ea 91002108"
+builds.e0f3ccfa = { fn = "f_8322d2f0", offset = 0x4c }
+
 # ---- scenes ----
 
 [[site]]
