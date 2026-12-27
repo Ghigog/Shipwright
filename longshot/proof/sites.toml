@@ -34,3 +34,98 @@ guards = [
     { offset = 0x1e0, signature = "52800029 3900a6a9 17ffffc0" },
 ]
 builds.e0f3ccfa = { fn = "f_80f5af40", offset = 0xe4 }
+
+# ---- why a climb ends (rules.toml only looks here) ----
+
+[[site]]
+name = "climb.enter"
+doc = "A climb is starting: the wall detector's bits are loaded (x22: the detector)"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x22:ptr:detector", "w8:u32:bits"]
+signature_offset = 0x528
+signature = "b94346c8 d100e3a1 aa0003f7"
+builds.e0f3ccfa = { fn = "f_827e97c0", offset = 0x528 }
+
+[[site]]
+name = "climb.tick"
+doc = "The climb has loaded its component's status, before the test for lost (3) (x19: the climb; x21: its component)"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x19:ptr:climb", "x21:ptr:cct", "x23:u64:link", "w8:u32:status"]
+signature_offset = 0x12c
+signature = "b9612aa8 71000d1f 54001201"
+builds.e0f3ccfa = { fn = "f_827ebb70", offset = 0x12c }
+
+[[site]]
+name = "climb.ended"
+doc = "The climb is about to change to its let-go state (x19: the climb; x21: its component)"
+at = "before"
+shape = "event"
+thread = "worker"
+args = ["x19:ptr:climb", "x21:ptr:cct"]
+signature_offset = 0xe30
+signature = "52800101 aa1303e0 97fff7be b94e4e88"
+builds.e0f3ccfa = { fn = "f_827ebb70", offset = 0xe30 }
+
+# ---- the climb's own wall cast: four loads of the climb's type, each before it picks a collision layer ----
+
+[[site]]
+name = "climb.cast1"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x74
+signature = "1a881138 94001fce b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x7c }
+
+[[site]]
+name = "climb.cast2"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x1b4
+signature = "94001f7f b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x1b8 }
+
+[[site]]
+name = "climb.cast3"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x49c
+signature = "94001ec5 b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x4a0 }
+
+[[site]]
+name = "climb.collect"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x50
+signature = "b961c2a8 7100091f 54000062 52800429"
+builds.e0f3ccfa = { fn = "f_83234140", offset = 0x50 }
+
+# ---- scenes ----
+
+[[site]]
+name = "event.skipName"
+doc = "The event manager has loaded its flags for one event (x23: the event, its name's pointer at +8), before the skip-all test"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x23:ptr:event", "w8:u32:flags"]
+signature_offset = 0x6ec
+signature = "b940ba68 37100108 b940ba68 36180168"
+guards = [{ offset = 0x6dc, signature = "f879d917 b4000ef7 397c92e8 370001e8" }]
+builds.e0f3ccfa = { fn = "f_83b6b870", offset = 0x6ec }

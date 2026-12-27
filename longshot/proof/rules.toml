@@ -22,3 +22,66 @@ capture = { name = "wall", kind = "ring", values = ["type"] }
 site = "climb.probe"
 when = { arg = "flags", lt = "snapshot.on" }
 capture = { name = "probe", kind = "ring", values = ["type"] }
+
+# Why a climb started and ended (climb.ts prints them).
+[[rule]]
+site = "climb.enter"
+capture = { name = "enter", kind = "ring", values = ["bits", "detector+0x348:u32", "detector+0x2f0:f32", "detector+0x2f8:f32"] }
+
+[[rule]]
+site = "climb.tick"
+capture = { name = "tick", kind = "last", values = ["status", "cct+0x2130:u32", "cct+0x78:u32", "link"] }
+
+[[rule]]
+site = "climb.ended"
+capture = { name = "endA", kind = "ring", values = ["cct+0x2128:u32", "cct+0x2130:u32", "cct+0x212c:u32", "cct+0x21c0:u32"] }
+
+[[rule]]
+site = "climb.ended"
+capture = { name = "endB", kind = "ring", values = ["cct+0x216c:u32", "cct+0x2170:u16", "climb+0x8c:u32", "climb+0x7c:f32"] }
+
+[[rule]]
+site = "climb.ended"
+capture = { name = "endC", kind = "ring", values = ["cct+0x78:u32", "cct+0x208:u32", "cct+0x398:u32", "climb+0x88:u32"] }
+
+# While layer = 1, a plain climb (type 0) looks for its wall with the layer of Link's own body. "type < layer" is true only for
+# type 0 with layer = 1, and the 2 it is set to takes the game's own other way. A ladder (1) is never changed.
+[[rule]]
+site = "climb.cast1"
+when = { arg = "type", lt = "snapshot.layer" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.cast2"
+when = { arg = "type", lt = "snapshot.layer" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.cast3"
+when = { arg = "type", lt = "snapshot.layer" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.collect"
+when = { arg = "type", lt = "snapshot.layer" }
+set = "type"
+by = 2
+
+# Scenes: every Dm_ event but Dm_SY_* (item gets, map changes, bottles, the ocarina) is skipped as the game's own skip-all does,
+# while skipBits = 4. 0 leaves them all alone.
+[[rule]]
+site = "event.skipName"
+when = [
+  { field = "[event+0x8]+0x0:u16", eq = 27972 }, # "Dm"
+  { field = "[event+0x8]+0x2:u8", eq = 95 }, # "_"
+  { field = "[event+0x8]+0x3:u16", ne = 22867 }, # not "SY"
+]
+or = "flags"
+by = "snapshot.skipBits"
+
+[[rule]]
+site = "event.skipName"
+capture = { name = "scene", kind = "ring", values = ["flags"], text = { at = "event+0x8:ptr", max = 64 } }
