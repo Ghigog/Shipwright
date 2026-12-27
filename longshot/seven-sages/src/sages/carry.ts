@@ -19,7 +19,7 @@ function carrying(): boolean {
   if (state().mode !== "play" || typeof save.get("sage") !== "string") return false;
   if (!flags.has(CHARACTER_FLAG) || !flags.get(CHARACTER_FLAG)) return false;
   const at = player.state()?.position;
-  return !!at && actors.list({ near: { position: at, within: REACH } }).some((a) => a.lift === "carried");
+  return !!at && actors.list({ near: { position: at, within: REACH } }).some((a) => a.lift === "lifting" || a.lift === "carried");
 }
 
 function step(): void {

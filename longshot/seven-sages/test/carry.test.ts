@@ -70,6 +70,9 @@ export default {
   "a sage's bone is posed only while something is carried": async (game, assert) => {
     await begin(game, true);
     assert.equal(posing(game).posed.Weapon_R?.mode, "set");
+    game.setActor("bomb", { lift: "lifting" });
+    await game.frames(3);
+    assert.equal(posing(game).posed.Weapon_R?.mode, "set", "from the moment it is taken out");
     game.setActor("bomb", { lift: "thrown" });
     await game.frames(3);
     assert.deepEqual(posing(game).posed, {}, "the hand is the game's again");
