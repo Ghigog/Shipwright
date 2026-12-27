@@ -557,21 +557,23 @@ export class FakeGame {
       } } },
       "longshot/ui": {
         notify: (text, options = {}) => game.notices.push({ text, ...options }),
-        mount: (element) => {
+        mount: (element, options = {}) => {
           // (as Longshot does: a tree it can't build is taken away after mount() has returned, and only the log says why)
           const build = () => {
             try {
               render(m.element);
             } catch (e) {
-              m.isMounted = false;
+              m.isMounted = m.isOpen = false;
               game.logs.push({ level: "error", text: `fault in longshot/ui flush: ${e.message}`, frame: game.frame });
             }
           };
-          const m = { element, isMounted: true, update: (e) => (m.element = e, build()), unmount: () => (m.isMounted = false), open() {}, close() {} };
+          // (a window is mounted closed unless it is asked to open; a closed one is never seen or pressed)
+          const m = { element, isMounted: true, isOpen: options.open === true, update: (e) => (m.element = e, build()), unmount: () => (m.isMounted = m.isOpen = false),
+            open: () => (m.isOpen = true), close: () => (m.isOpen = false) };
           queueMicrotask(build);
           (game.mounted ??= []).push(m);
           // (after mount() has returned, as a player's press would come)
-          if (game.onMount) queueMicrotask(() => m.isMounted && game.onMount(m));
+          if (game.onMount) queueMicrotask(() => m.isOpen && game.onMount(m));
           return m;
         },
         h: (type, props, ...children) => ({ type, props: { ...props, children }, key: null }),

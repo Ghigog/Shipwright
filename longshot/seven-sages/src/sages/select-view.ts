@@ -227,7 +227,8 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       );
 
     const open = (): void => {
-      mounted = ui.mount(view(), { focus: true });
+      // (a window is mounted closed unless it says otherwise)
+      mounted = ui.mount(view(), { open: true, focus: true });
     };
     const show = (index: number, ask: boolean): void => {
       if (finished || (index === selected && ask === asking)) return;
@@ -256,7 +257,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       if (mounted && !mounted.isMounted) {
         log.warn("sage select: the screen was lost");
         finish("unavailable");
-      } else if (drawn) {
+      } else if (drawn && mounted?.isOpen) {
         drawn = false;
         if (!pause) hold();
       }
