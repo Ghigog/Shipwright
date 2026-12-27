@@ -17,6 +17,7 @@ import * as absent from "./sages/absent.ts";
 import * as carry from "./sages/carry.ts";
 import * as character from "./sages/character.ts";
 import * as colours from "./sages/colours.ts";
+import * as coming from "./sages/coming.ts";
 import * as cover from "./sages/cover.ts";
 import * as gear from "./sages/gear.ts";
 import * as select from "./sages/select.ts";
@@ -40,6 +41,7 @@ for (const feature of [
   carry,
   character,
   colours,
+  coming,
   cover,
   gear,
   select,

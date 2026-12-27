@@ -9,6 +9,7 @@ import player from "longshot/player";
 import { save } from "longshot/storage";
 import { CHARACTER_FLAG, CHARACTER_SWAP_FLAG } from "../core/names.ts";
 import { characterFor } from "./characters.ts";
+import { comingAge } from "./coming.ts";
 import { isCovered } from "./cover.ts";
 import { travelling } from "./home.ts";
 import { SAGES, type Age } from "./sages.ts";
@@ -64,12 +65,14 @@ function hold(): void {
   if (!sage || !age) return;
   // The game makes Link anew when his age changes, with the number as it is by then.
   if (swap && swap.age !== age) swap = null;
-  const want = characterFor(sage, age);
+  const coming = comingAge();
+  const want = characterFor(sage, coming ?? age);
   if (flags.get(CHARACTER_FLAG) === want) return;
   if (!swap && flags.has(CHARACTER_SWAP_FLAG) && flags.get(CHARACTER_SWAP_FLAG) === 1) return;
   if (!flags.set(CHARACTER_FLAG, want)) return;
   log.info(`${sage.name}: character ${want}`);
-  swap = { age, tries: 0, seen: false };
+  // (for a coming age he is about to be made again anyway)
+  if (!coming) swap = { age, tries: 0, seen: false };
 }
 
 function stepSwap(dt: number): void {

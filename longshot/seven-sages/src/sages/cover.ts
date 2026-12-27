@@ -9,7 +9,7 @@ import { LOOKS } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
 /** The longest it stays, in seconds: longer than a slow journey, and never for ever. */
-const LONGEST = 60;
+const LONGEST = 90;
 /** Virtual px of the 1920 x 1080 screen. */
 const MEDALLION = 360;
 /** Seconds the dark takes to come and to go. */

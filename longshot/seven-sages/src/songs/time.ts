@@ -8,6 +8,7 @@ import { meter, setMagic } from "../core/magic.ts";
 import { onFreeSong } from "../core/songs.ts";
 import { SONG_COST } from "../core/units.ts";
 import { whenRight } from "../sages/character.ts";
+import { becoming } from "../sages/coming.ts";
 import { cover, uncover } from "../sages/cover.ts";
 import { SAGES } from "../sages/sages.ts";
 
@@ -75,11 +76,14 @@ export function start(): void {
     const from = place(state().map);
     // The dark comes first, so neither Link walking off nor his arrival is seen.
     cover(SAGES.find((s) => s.id === save.get("sage")) ?? null);
+    // (the number for the new age is in by then too)
+    const other = age === "child" ? "adult" : "child";
+    becoming(other);
     let dark = 0;
     const wait = frame.on(({ dt }) => {
       if ((dark += dt) < DARK) return;
       wait.off();
-      player.setAge(age === "child" ? "adult" : "child").then(
+      player.setAge(other).then(
         (r) => {
           if (r.done) returnTo(at, from);
           else refuse();
@@ -92,6 +96,8 @@ export function start(): void {
 
 /** The song did nothing, so the magic it cost goes back. */
 function refuse(): void {
+  const { age } = state();
+  if (age) becoming(age);
   uncover();
   const m = meter();
   if (m) setMagic(m.current + SONG_COST);

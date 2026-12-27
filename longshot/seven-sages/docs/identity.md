@@ -54,6 +54,11 @@ runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Seen in g
 - The number is held to the sage's for the whole save. Ruto and Zelda have a child and an adult model, and change with Link.
 - A new model needs Link made again. An age change and a load do that. Otherwise Character Select does it as the - menu closes, so
   the mod opens and closes that menu once by itself. A map change alone does not make Link again (read in the log).
+- The pause menu's figure is an actor of its own (`PouchPlayer_Child`, `_Adult`). The game makes it as a map loads, but only when there
+  is none or its age is wrong, so in a new game it stayed Link. A new save's sage of Link's own age therefore goes to the other age
+  and back on the way home (`home.ts`, `remake`), which makes both him and the figure, and needs no - menu. `coming.ts` sets the
+  number to the new age's before each change our mod asks for. Known gap: at the Door of Time the figure of Ruto and Zelda is made
+  with the old age's number, until the next load.
 - `cover.ts` puts a dark cover with the sage's medallion over the picture, from a new save's first frame until the sage is made and
   home. The sage is made before the journey (unless an age change will do it), so Link is not seen. It goes by itself after 60 s.
 - Saria, Darunia, Rauru, Impa and Nabooru have one model, used at both ages. No sage but Ruto and Zelda has a second in the game.

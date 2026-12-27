@@ -22,6 +22,15 @@ const begin = (game: FakeGame, sage: number): void => {
   game.setFlag(CHARACTER, 0).setFlag(SWAP, 0);
   game.enterMap("KokiriForest_Child", { age: "child" });
 };
+/** The ages Link has been until he travels home. */
+const agesUntilHome = async (game: FakeGame): Promise<string[]> => {
+  const ages = [game.state().age!];
+  for (let i = 0; i < 3000 && bench(game).travels.length === 0; i++) {
+    await game.frames(1, { dt: 1 / 30 });
+    if (game.state().age !== ages.at(-1)) ages.push(game.state().age!);
+  }
+  return ages;
+};
 /** Runs until a mod presses a button. */
 const untilPressed = async (game: FakeGame, count: number): Promise<void> => {
   for (let i = 0; i < 60 && bench(game).presses.length < count; i++) await seconds(game, 1);
@@ -41,36 +50,46 @@ export default {
   "every sage has their own number": (_game, assert) => {
     assert.deepEqual(SAGES.map((s) => characterFor(s, s.age)), [18, 2, 16, 6, 10, 13, 4]);
   },
-  "a new save becomes its sage, with no button for the player to press": async (game, assert) => {
+  "a new save becomes its sage by going to the other age and back, under the cover": async (game, assert) => {
     begin(game, 1);
     await game.frames(5);
     assert.equal(game.flag(CHARACTER), 2, "Saria");
-    await untilPressed(game, 1);
-    assert.deepEqual(bench(game).presses, ["minus"]);
-    await game.frames(2);
-    assert.equal(game.flag(SWAP), 1, "the menu is asked to make Link again");
-    assert.ok(covered(game), "under the cover, so Link is never seen");
-    assert.deepEqual(bench(game).travels, [], "Saria first, and only then home");
-    await menuSwaps(game);
-    assert.deepEqual(bench(game).presses, ["minus", "minus"]);
-    await seconds(game, 60);
-    assert.equal(bench(game).presses.length, 2, "once is enough");
+    const ages = await agesUntilHome(game);
+    assert.deepEqual(ages, ["child", "adult", "child"], "the game makes him, and the pause menu's figure, as the age changes");
     assert.deepEqual(bench(game).travels, ["Sacred Forest Meadow"]);
+    await seconds(game, 60);
+    assert.deepEqual(bench(game).presses, [], "no menu is opened for it");
     assert.ok(!covered(game));
+  },
+  "Zelda's number is the new age's before each change": async (game, assert) => {
+    begin(game, 6);
+    const numbers = new Map<string, number>();
+    let age = "child";
+    for (let i = 0; i < 3000 && bench(game).travels.length === 0; i++) {
+      const before = game.flag(CHARACTER);
+      await game.frames(1, { dt: 1 / 30 });
+      if (game.state().age !== age) numbers.set((age = game.state().age!), before);
+    }
+    assert.deepEqual([...numbers], [["adult", 8], ["child", 4]]);
   },
   "a menu that never opens is given up, and left for the player's own": async (game, assert) => {
     begin(game, 1);
+    await seconds(game, 60);
+    game.setFlag(CHARACTER, 101);
     await seconds(game, 120);
     assert.equal(bench(game).presses.length, 4);
     assert.equal(game.flag(SWAP), 1);
   },
   "no button is pressed in a cutscene": async (game, assert) => {
     begin(game, 1);
-    await seconds(game, 14);
-    const before = bench(game).presses.length;
-    bench(game).setState({ mode: "movie" });
     await seconds(game, 60);
-    assert.equal(bench(game).presses.length, before);
+    bench(game).setState({ mode: "movie" });
+    game.setFlag(CHARACTER, 101);
+    await seconds(game, 60);
+    assert.deepEqual(bench(game).presses, []);
+    bench(game).setState({ mode: "play" });
+    await seconds(game, 5);
+    assert.deepEqual(bench(game).presses, ["minus"], "once it is over");
   },
   "a sage at the other age is made by the age change, not the menu": async (game, assert) => {
     begin(game, 4);
@@ -81,19 +100,20 @@ export default {
   },
   "Zelda grows up with Link": async (game, assert) => {
     begin(game, 6);
-    await untilPressed(game, 1);
-    await menuSwaps(game);
+    await seconds(game, 60);
     assert.equal(game.flag(CHARACTER), 4);
     game.enterMap("Hyrule Field", { age: "adult" });
     await game.frames(5);
     assert.equal(game.flag(CHARACTER), 8);
-    await untilPressed(game, 3);
-    assert.equal(bench(game).presses.length, 3, "made again as the adult");
+    await untilPressed(game, 1);
+    await menuSwaps(game);
+    assert.deepEqual(bench(game).presses, ["minus", "minus"], "made again as the adult, by the menu opened and closed");
+    await seconds(game, 60);
+    assert.equal(bench(game).presses.length, 2, "once is enough");
   },
   "another character doesn't last": async (game, assert) => {
     begin(game, 1);
-    await untilPressed(game, 1);
-    await menuSwaps(game);
+    await seconds(game, 60);
     // picked on the Characters page, whose own swap runs first
     game.setFlag(CHARACTER, 101).setFlag(SWAP, 1);
     await game.frames(5);
@@ -101,17 +121,16 @@ export default {
     game.setFlag(SWAP, 0);
     await game.frames(5);
     assert.equal(game.flag(CHARACTER), 2);
-    await untilPressed(game, 3);
-    assert.equal(bench(game).presses.length, 3, "made Saria again");
+    await untilPressed(game, 1);
+    assert.equal(bench(game).presses.length, 1, "made Saria again");
   },
   "a load needs no swap": async (game, assert) => {
     begin(game, 1);
-    await untilPressed(game, 1);
-    await menuSwaps(game);
+    await seconds(game, 60);
     bench(game).loadSlot(0);
     game.enterMap("Hyrule Field");
     await seconds(game, 60);
-    assert.equal(bench(game).presses.length, 2);
+    assert.deepEqual(bench(game).presses, []);
   },
   "without Character Select nothing is written or pressed": async (game, assert) => {
     pick(game, 1);

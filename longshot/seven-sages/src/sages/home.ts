@@ -7,7 +7,8 @@ import log from "longshot/log";
 import player from "longshot/player";
 import { save } from "longshot/storage";
 import world from "longshot/world";
-import type { Sage } from "./sages.ts";
+import { becoming, comingAge } from "./coming.ts";
+import type { Age, Sage } from "./sages.ts";
 
 /** Seconds of play in a new place before the first step, so the game's own opening of the place is over. */
 const FIRST = 3;
@@ -16,6 +17,8 @@ const AGAIN = 10;
 /** Seconds after a step the game refused. */
 const REFUSED = 3;
 const MOST_TRIES = 20;
+/** Seconds between setting the number for an age and asking for that age, so the number is in before the map loads. */
+const NUMBER = 0.5;
 
 let timer: Subscription | null = null;
 /** Whether a sage is on the way, so nothing else (the character swap) starts meanwhile. */
@@ -28,10 +31,19 @@ const cancel = (): void => {
 /**
  * Gets the sage to their age and home, over as many maps and tries as it takes, then calls `done`. With `reloadAt`, Link
  * keeps his age and goes to that place instead (a load at the other age, #12). `first`: the seconds of play before each
- * first step in a place. `failed` is called instead of `done` when the game never took him there.
+ * first step in a place. `remake`: a sage of Link's own age goes to the other age and back first. The game keeps its pause menu
+ * figure of Link until his age changes, so without that it would stay Link. `failed` is called instead of `done` when the game never
+ * took him there.
  */
-export function bringHome(sage: Sage, done: () => void, failed: () => void, reloadAt: string | null = null, first = FIRST): void {
+export function bringHome(
+  sage: Sage,
+  done: () => void,
+  failed: () => void,
+  { reloadAt = null, first = FIRST, remake = false }: { reloadAt?: string | null; first?: number; remake?: boolean } = {},
+): void {
   cancel();
+  const other: Age = sage.age === "child" ? "adult" : "child";
+  let away = remake;
   let tries = 0;
   let arrived = "";
   const arrival = mapLoaded.on(({ map }) => (arrived = map));
@@ -72,13 +84,20 @@ export function bringHome(sage: Sage, done: () => void, failed: () => void, relo
       stop();
       return done();
     }
+    if (state().age === other) away = false;
+    const age = away ? other : sage.age;
+    const change = reloadAt === null && state().age !== age;
+    if (change && comingAge() !== age) {
+      becoming(age);
+      return wait(NUMBER);
+    }
     if (++tries > MOST_TRIES) {
       log.warn(`${sage.name}: could not be taken home; the next load tries again`);
       stop();
       return failed();
     }
     wait(AGAIN);
-    if (reloadAt === null && state().age !== sage.age) void ask(`becoming ${sage.age}`, player.setAge(sage.age));
+    if (change) void ask(`becoming ${age}`, player.setAge(age));
     else {
       const place = reloadAt ?? sage.home;
       void ask(`travelling to ${place}`, world.travel(place)).then((answer) => {

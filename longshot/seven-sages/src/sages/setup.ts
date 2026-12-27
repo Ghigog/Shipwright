@@ -8,6 +8,7 @@ import player from "longshot/player";
 import { save } from "longshot/storage";
 import { meter, setMagic } from "../core/magic.ts";
 import { supports } from "../core/log.ts";
+import { CHARACTER_FLAG } from "../core/names.ts";
 import { whenRight } from "./character.ts";
 import { cover, isCovered, setPicking, uncover } from "./cover.ts";
 import { bringHome } from "./home.ts";
@@ -165,8 +166,15 @@ async function begin(): Promise<void> {
     whenRight(MAKE, uncover);
   };
   cover(sage, settled);
-  // Link is made as the sage first, so the sage is who arrives.
-  whenRight(MAKE, () => bringHome(sage, arrived, uncover, otherAge ? sage.reload : null, QUICK));
+  const go = (): void =>
+    bringHome(sage, arrived, uncover, {
+      reloadAt: otherAge ? sage.reload : null,
+      first: QUICK,
+      remake: !settled && flags.has(CHARACTER_FLAG),
+    });
+  // Link is made as the sage first, so the sage is who arrives. On a new save the change of age on the way does that.
+  if (settled) whenRight(MAKE, go);
+  else go();
   todo = save.get(WORLD_DONE_KEY) === true ? null : worldFor(sage);
   startKit(sage);
   openWorld();
