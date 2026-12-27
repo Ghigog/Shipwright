@@ -197,6 +197,15 @@ export default {
     await seconds(game, 2);
     assert.ok(!covered(game), "the scene is seen");
   },
+  "a scene in a new save's opening does not show Link": async (game, assert) => {
+    pick(game, 1);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 0.5);
+    assert.ok(covered(game));
+    game.setState({ mode: "movie" });
+    await seconds(game, 5);
+    assert.ok(covered(game), "still dark");
+  },
   "a child Nabooru, who has no fortress to go to, is taken to Gerudo Valley": async (game, assert) => {
     pick(game, 5);
     game.enterMap("KokiriForest_Child", { age: "child" });

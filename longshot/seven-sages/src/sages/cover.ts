@@ -20,6 +20,7 @@ const SCENE = 2;
 let mounted: ui.Mounted | null = null;
 let left = 0;
 let scene = 0;
+let scenes = false;
 
 /** The sage's medallion over their name, or nothing but the dark before there is a sage. */
 const view = (sage: Sage | null): ui.UiElement =>
@@ -47,9 +48,11 @@ const view = (sage: Sage | null): ui.UiElement =>
     }),
     sage && ui.h(ui.Text, { style: { color: LOOKS[sage.id].colour, fontSize: 64, font: "game" } }, sage.name));
 
-/** Covers the picture, or changes whose it is and starts its time again. */
-export function cover(sage: Sage | null = null): void {
+/** Covers the picture, or changes whose it is and starts its time again. `showScenes`: a scene takes it off. Not on a new save, whose
+ *  own opening would show Link before he is the sage. */
+export function cover(sage: Sage | null = null, showScenes = false): void {
   left = LONGEST;
+  scenes = showScenes;
   scene = 0;
   if (mounted?.isMounted) return mounted.update(view(sage));
   try {
@@ -81,7 +84,7 @@ export function start(): void {
     if (mounted && state().mode === "title") return uncover();
     if (!mounted || picking) return;
     scene = state().mode === "movie" ? scene + dt : 0;
-    if (scene >= SCENE) return uncover();
+    if (scenes && scene >= SCENE) return uncover();
     left -= dt;
     if (left > 0) return;
     log.warn("cover: taken off, as the journey took too long");

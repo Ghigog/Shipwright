@@ -164,7 +164,7 @@ async function begin(): Promise<void> {
     if (!otherAge) save.set(HOME_DONE_KEY, true);
     whenRight(MAKE, uncover);
   };
-  cover(sage);
+  cover(sage, settled);
   // Link is made as the sage first, so the sage is who arrives.
   whenRight(MAKE, () => bringHome(sage, arrived, uncover, otherAge ? sage.reload : null, QUICK));
   todo = save.get(WORLD_DONE_KEY) === true ? null : worldFor(sage);
