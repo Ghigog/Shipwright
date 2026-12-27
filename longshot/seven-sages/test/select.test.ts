@@ -1,7 +1,7 @@
 // The select screen's words, ring and pictures (#8). sages.test.ts plays the screen itself.
 import type { Tests } from "longshot/testing";
 import { SAGES } from "../src/sages/sages.ts";
-import { LOOKS, panel, ringSpot } from "../src/sages/select.ts";
+import { LOOKS, panel, pointedAt, ringSpot } from "../src/sages/select.ts";
 
 const kit = (id: string) => panel(SAGES.find((s) => s.id === id)!).kit;
 
@@ -10,6 +10,13 @@ export default {
     const spots = SAGES.map((_, i) => ringSpot(i)).map(({ x, y }) => [Math.round(x * 1000), Math.round(y * 1000)].map((n) => n + 0));
     // the original's own places (SevenSagesSelectMenu.cpp)
     assert.deepEqual(spots, [[0, -1000], [866, -500], [866, 500], [0, 1000], [-866, 500], [-866, -500], [0, 0]]);
+  },
+  "the stick points at the medallion that is in its direction, and at none while it rests": (_game, assert) => {
+    for (let i = 0; i < SAGES.length - 1; i++) {
+      const { x, y } = ringSpot(i);
+      assert.equal(pointedAt({ x, y: -y }), i);
+    }
+    assert.equal(pointedAt({ x: 0.2, y: 0.3 }), null);
   },
   "every sage has their own picture and colour": (_game, assert) => {
     const pictures = SAGES.map((s) => LOOKS[s.id].picture);

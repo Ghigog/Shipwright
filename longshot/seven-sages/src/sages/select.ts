@@ -29,6 +29,17 @@ export function ringSpot(index: number): { x: number; y: number } {
   return { x: Math.sin(turn), y: -Math.cos(turn) };
 }
 
+/** How far the stick is tilted (0 to 1) before it points at anything. */
+const TILTED = 0.6;
+/** The medallion on the ring that a stick points at (up is positive), or null while it rests. The one in the middle has no direction:
+ *  she is reached with the buttons or the mouse. */
+export function pointedAt(stick: { readonly x: number; readonly y: number }): number | null {
+  if (Math.hypot(stick.x, stick.y) < TILTED) return null;
+  const ring = SAGES.length - 1;
+  const turn = Math.round((Math.atan2(stick.x, stick.y) / (2 * Math.PI)) * ring);
+  return (turn + ring) % ring;
+}
+
 /** The side panel's parts for a sage: name, home, age and the kit as the game gives it. */
 export function panel(sage: Sage): { name: string; home: string; age: string; kit: string[] } {
   return { name: sage.name, home: sage.home, age: sage.age === "adult" ? "Adult" : "Child", kit: kitLines(sage) };

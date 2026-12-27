@@ -110,6 +110,8 @@ export class FakeGame {
   permissions = null;
   /** Whether the mod holds the game still (game.pause). */
   held = false;
+  /** The left stick, as the player tilts it. */
+  stick = { x: 0, y: 0 };
   /** Which controller button each keybind setting has by default: run.mjs reads them from mod.toml. */
   pads = {};
   #keys = [];
@@ -546,7 +548,7 @@ export class FakeGame {
         game.#need("input.read");
         // what the game's own read would be too, but for a button a mod's action takes
         const buttons = Object.fromEntries([...game.#pad.keys()].map((b) => [b, true]));
-        return { buttons };
+        return { buttons, left: game.stick, right: { x: 0, y: 0 } };
       } }, press: (button) => {
         game.#need("input.write");
         game.presses.push(button);
