@@ -38,8 +38,8 @@ export const SAGES: readonly Sage[] = [
   // The original spawns in the graveyard proper. The destination arrives at its Kakariko side. Spot needs reading in game.
   { id: "impa", name: "Impa", home: "Graveyard", spot: null, age: "adult", opens: ["wellDrained"], reload: "Graveyard" },
   // The arrival is the west gate, from the Haunted Wasteland, which is where the original spawns her. Only the adult has a map
-  // here, so a child Nabooru goes to the field, from where all else can be reached.
-  { id: "nabooru", name: "Nabooru", home: "Gerudo Fortress", spot: null, age: "adult", opens: ["gerudoCard"], reload: "Hyrule Field" },
+  // here, so a child Nabooru goes to the valley (Dylan, 2026-12-27), whose way out is Hyrule Field.
+  { id: "nabooru", name: "Nabooru", home: "Gerudo Fortress", spot: null, age: "adult", opens: ["gerudoCard"], reload: "Gerudo Valley" },
   // The original spawns in the castle garden, which is a different scene. The destination arrives at the castle entrance. Spot needs reading in game.
   // At the adult age "Hyrule Castle" is travel.rs's GanonCastle, the outside of Ganon's Castle, which soh's savefile.cpp uses
   // for Zelda's off-age reload (ENTR_CASTLE_GROUNDS_SOUTH_EXIT, adult rows). Which side of the broken bridge it arrives on

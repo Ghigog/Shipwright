@@ -197,7 +197,7 @@ export default {
     await seconds(game, 2);
     assert.ok(!covered(game), "the scene is seen");
   },
-  "a child Nabooru, who has no fortress to go to, is taken to Hyrule Field": async (game, assert) => {
+  "a child Nabooru, who has no fortress to go to, is taken to Gerudo Valley": async (game, assert) => {
     pick(game, 5);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 40);
@@ -205,7 +205,7 @@ export default {
     load(game, 0);
     game.enterMap("Hyrule Field", { age: "child" });
     await seconds(game, 40);
-    assert.deepEqual(travels(game), ["Gerudo Fortress", "Hyrule Field"]);
+    assert.deepEqual(travels(game), ["Gerudo Fortress", "Gerudo Valley"]);
     assert.equal(game.state().age, "child", "no age change");
   },
 } satisfies Tests;
