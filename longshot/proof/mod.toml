@@ -10,7 +10,7 @@ runtime = "js"
 entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
-permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "navi", "storage", "hooks.unsafe"]
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "items.read", "items.grant", "ui.hud", "navi", "hooks.unsafe"]
 snapshot = { skipBits = "u32" }
 
 [game]
