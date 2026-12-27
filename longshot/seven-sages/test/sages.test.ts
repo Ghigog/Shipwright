@@ -183,6 +183,20 @@ export default {
     assert.deepEqual(travels(game), ["Hyrule Castle", "Hyrule Castle"], "sent to the castle again");
     assert.equal(game.state().age, "adult", "no age change");
   },
+  "a scene that starts at home after a load is not left in the dark": async (game, assert) => {
+    pick(game, 1);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 40);
+    load(game, 0);
+    game.enterMap("Hyrule Field", { age: "adult" });
+    await seconds(game, 0.5);
+    assert.ok(covered(game), "dark on the way home");
+    game.setState({ mode: "movie" });
+    await seconds(game, 1);
+    assert.ok(covered(game), "still dark for a short one");
+    await seconds(game, 2);
+    assert.ok(!covered(game), "the scene is seen");
+  },
   "a child Nabooru, who has no fortress to go to, is taken to Hyrule Field": async (game, assert) => {
     pick(game, 5);
     game.enterMap("KokiriForest_Child", { age: "child" });

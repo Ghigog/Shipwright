@@ -14,9 +14,12 @@ const LONGEST = 60;
 const MEDALLION = 360;
 /** Seconds the dark takes to come and to go. */
 const FADE = 0.25;
+/** Real seconds of a scene before it is shown: a sage can come home to one, such as Sheik's in the meadow. Shorter ones are arrivals. */
+const SCENE = 2;
 
 let mounted: ui.Mounted | null = null;
 let left = 0;
+let scene = 0;
 
 /** The sage's medallion over their name, or nothing but the dark before there is a sage. */
 const view = (sage: Sage | null): ui.UiElement =>
@@ -47,6 +50,7 @@ const view = (sage: Sage | null): ui.UiElement =>
 /** Covers the picture, or changes whose it is and starts its time again. */
 export function cover(sage: Sage | null = null): void {
   left = LONGEST;
+  scene = 0;
   if (mounted?.isMounted) return mounted.update(view(sage));
   try {
     mounted = ui.mount(view(sage), { surface: "hud", stack: false, hideWithGame: false });
@@ -76,6 +80,8 @@ export function start(): void {
   frame.on(({ dt }) => {
     if (mounted && state().mode === "title") return uncover();
     if (!mounted || picking) return;
+    scene = state().mode === "movie" ? scene + dt : 0;
+    if (scene >= SCENE) return uncover();
     left -= dt;
     if (left > 0) return;
     log.warn("cover: taken off, as the journey took too long");
