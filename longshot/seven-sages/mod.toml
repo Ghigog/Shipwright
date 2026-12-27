@@ -23,6 +23,13 @@ default = false
 help = "Takes Saria, Darunia and Sheik out of the world, as you play in their place. Only for a Seven Sages seed: without one, their songs and gifts would be lost."
 
 [[settings]]
+id = "skip_cutscenes"
+type = "toggle"
+label = "Skip cutscenes"
+default = true
+help = "Skips the owl in Hyrule Field and Saria's answer to her song. More scenes are added as they are tested."
+
+[[settings]]
 id = "detonate"
 type = "keybind"
 label = "Set off a Bombchu"

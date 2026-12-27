@@ -1,4 +1,5 @@
 // Seven Sages for Longshot. Each feature is a module of its own with a start(), and works without the others.
+import * as cutscenes from "./core/cutscenes.ts";
 import * as arrows from "./items/arrows.ts";
 import * as bombchu from "./items/bombchu.ts";
 import * as boots from "./items/boots.ts";
@@ -31,6 +32,7 @@ import * as sunHearts from "./songs/sun-hearts.ts";
 import * as time from "./songs/time.ts";
 
 for (const feature of [
+  cutscenes,
   absent,
   character,
   colours,
