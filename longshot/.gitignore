@@ -3,3 +3,6 @@ seven-sages/types/
 **/node_modules/
 __pycache__/
 .pytest_cache/
+
+# Files made from a player's own game never go into the repository.
+romfs/
