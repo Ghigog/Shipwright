@@ -10,15 +10,11 @@ Quotes are from Longshot's types (`types/longshot.d.ts`). Names not confirmed by
 - Off by default (the `sages_away` setting): without a seed, removing them would lose Saria's Song, the Goron's Bracelet and the warp songs. The seed keeps those checks empty of anything needed.
 - Risk: a story event that waits on a removed actor could stall. If a run shows that, switch to `setVisible(false)` for that sage.
 
-## #31 Saria's Song climb: not built
-- **Being built** as its own small mod with hook sites on the game's climbable-wall check, found 2026-12-25. The notes below are why scripts alone can't.
-- No climb in the API. `player.state()` has no climbing field. Link has no velocity write: `PlayerState.velocity` is read-only.
-- `player.setPosition`: "`exact` sets him there at once, with no collision". Stepping Link up a wall with it skips collision and has no climb animation. Sound: no.
-- The original's climb is the `ClimbEverything` cheat, a game cheat CVar. Longshot exposes no such cheat here.
-- Replacements for the player to pick (none needs a guessed name):
-  1. Run speed: `player.setSpeedRate(rate, { gait: "run" })` for 20 seconds, ended on the title screen and on a load.
-  2. Small enemies scatter: the Spooky Mask push from #55, for 20 seconds.
-  3. Heart drip: `player.set({ life })` a quarter heart at a time for 20 seconds, capped at `maxLife`.
+## #31 Saria's Song climb: built
+- Works in the game (2026-12-27) through hook sites on the game's own climb: `sites.toml`, `rules.toml` and `src/songs/saria.ts`. It needs the player's OK (`hooks.unsafe`) and a rebuild.
+- Walls marked slippery, and uneven ones, can't be climbed. Dylan wants it kept that way.
+- Unconfirmed: the files of Mido, Darunia and the Skull Kid (`KNOWS_SARIA`), near whom the song is left to them.
+- Saria's own answer to the song still plays first.
 
 ## #37 Nocturne, guards ignore Link: not built
 - `actors.answer` answers only: "`isDead`... `isThrown`... `isPutAway`". No notice query. Nothing clears a target.

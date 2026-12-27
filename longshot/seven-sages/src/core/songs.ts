@@ -5,7 +5,7 @@ import type { Song, Subscription } from "longshot";
 import player from "longshot/player";
 import { supports } from "./log.ts";
 import { spend } from "./magic.ts";
-import { GOSSIP_STONE, TIME_BLOCK } from "./names.ts";
+import { GOSSIP_STONE, KNOWS_SARIA, TIME_BLOCK } from "./names.ts";
 import { SONG_COST, metres } from "./units.ts";
 
 export type WarpSong =
@@ -20,6 +20,7 @@ export type WarpSong =
 const LISTENERS: readonly { file: RegExp; within: number; songs?: readonly Song[] }[] = [
   { file: GOSSIP_STONE, within: metres(120) },
   { file: TIME_BLOCK, within: metres(300), songs: ["songOfTime"] },
+  { file: KNOWS_SARIA, within: metres(300), songs: ["sariasSong"] },
   // the frogs, the scarecrow and the Door of Time: names still to be read in game by the probe
   { file: /Frog|Scarecrow|Bonooru|DoorOfTime|TimeTemple_Door/i, within: metres(300) },
 ];
@@ -51,8 +52,9 @@ const cancel = (): void => {
   watch = null;
 };
 
-/** Runs `then` once Link has been in play for a moment, unless a scene, a load or another song comes first. */
-function settle(then: () => void): void {
+/** Runs `then` once Link has been in play for a moment, unless a scene, a load or another song comes first. With `answered`, the song
+ *  has a scene of its own, as long as the player reads it, and that is waited out. */
+function settle(then: () => void, answered: boolean): void {
   cancel();
   let played = 0;
   let scene = 0;
@@ -61,7 +63,8 @@ function settle(then: () => void): void {
     const { mode } = state();
     if (mode === "movie") {
       scene += dt;
-      if (played > 0 || scene > LONGEST_TUNE) cancel();
+      if (answered) played = 0;
+      else if (played > 0 || scene > LONGEST_TUNE) cancel();
     } else if (mode === "loading" || mode === "title") cancel();
     else if (mode === "play") {
       played += dt;
@@ -73,14 +76,14 @@ function settle(then: () => void): void {
 }
 
 /** Pays for a song and runs its effect, when it was played freely. */
-export function onFreeSong(song: Song, effect: () => void, cost = SONG_COST): void {
+export function onFreeSong(song: Song, effect: () => void, { cost = SONG_COST, answered = false } = {}): void {
   if (!supports("game.songPlayed", song)) return;
   songPlayed.on(
     () => {
       if (playedForSomething(song)) return;
       settle(() => {
         if (spend(cost)) effect();
-      });
+      }, answered);
     },
     { song },
   );

@@ -1,0 +1,46 @@
+# While the script has published on = 1, a wall with none of the tested flags answers climbable. "flags < on" is true
+# only for flags = 0 with on = 1; with on = 0 it is never true, and the game's own test decides.
+format = 1
+
+[[rule]]
+site = "climb.wall"
+when = { arg = "flags", lt = "snapshot.on" }
+answer = 1
+
+[[rule]]
+site = "climb.probe"
+when = { arg = "flags", lt = "snapshot.on" }
+answer = 1
+
+# While on = 1, a plain climb (type 0) looks for its wall with the layer of Link's own body. "type < on" is true only for
+# type 0 with on = 1, and the 2 it is set to takes the game's own other way. A ladder (1) is never changed.
+[[rule]]
+site = "climb.cast1"
+when = { arg = "type", lt = "snapshot.on" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.cast2"
+when = { arg = "type", lt = "snapshot.on" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.cast3"
+when = { arg = "type", lt = "snapshot.on" }
+set = "type"
+by = 2
+
+[[rule]]
+site = "climb.collect"
+when = { arg = "type", lt = "snapshot.on" }
+set = "type"
+by = 2
+
+# While on = 1, each wall point the climb holds counts as climbable. Without this, plain walls let Link go at once (seen in the
+# game).
+[[rule]]
+site = "climb.flag"
+or = "flags"
+by = "snapshot.on"

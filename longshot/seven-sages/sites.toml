@@ -1,0 +1,93 @@
+# The two places where the game tests a wall hit for its Climb flag. Each site is that test's own branch, so a yes
+# goes exactly where the game goes for a climbable wall.
+#
+# thread = "serial" is what lets a rule answer. No script listens here: only rules.toml, which runs on any thread.
+format = 1
+
+[[site]]
+name = "climb.wall"
+doc = "The main wall test is about to branch on the Climb flag (x8: the surface's flags, masked; w10: its type)"
+at = "branch"
+shape = "filter"
+thread = "serial"
+args = ["x8:u64:flags", "w10:u32:type"]
+signature_offset = 0x208
+signature = "54001d60 3900aeec"
+# (the branch's target: mark the hit climbable, then back to the instruction after the branch)
+guards = [
+    { offset = 0x1e4, signature = "51001949 7100113f d28001c9 f2c02009 7a422944" },
+    { offset = 0x5b4, signature = "52800028 3900a6e8 17ffff14" },
+]
+builds.e0f3ccfa = { fn = "f_803c78c0", offset = 0x208 }
+
+[[site]]
+name = "climb.probe"
+doc = "The extra wall probe is about to branch on the Climb flag (x9: the surface's flags, masked; w5: its type)"
+at = "branch"
+shape = "filter"
+thread = "serial"
+args = ["x9:u64:flags", "w5:u32:type"]
+signature_offset = 0xe4
+signature = "540007e0 3900aea8"
+guards = [
+    { offset = 0xcc, signature = "d28001ca f2c0200a f2e0002a 8a0a0129" },
+    { offset = 0x1e0, signature = "52800029 3900a6a9 17ffffc0" },
+]
+builds.e0f3ccfa = { fn = "f_80f5af40", offset = 0xe4 }
+
+# ---- the climb's own wall cast: four loads of the climb's type, each before it picks a collision layer ----
+
+[[site]]
+name = "climb.cast1"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x74
+signature = "1a881138 94001fce b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x7c }
+
+[[site]]
+name = "climb.cast2"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x1b4
+signature = "94001f7f b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x1b8 }
+
+[[site]]
+name = "climb.cast3"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x49c
+signature = "94001ec5 b961c268 7100091f"
+builds.e0f3ccfa = { fn = "f_8322bf10", offset = 0x4a0 }
+
+[[site]]
+name = "climb.collect"
+doc = "The climb's type is loaded (0: a wall, 1: a ladder); 2 or more takes the layer of Link's own body"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["w8:u32:type"]
+signature_offset = 0x50
+signature = "b961c2a8 7100091f 54000062 52800429"
+builds.e0f3ccfa = { fn = "f_83234140", offset = 0x50 }
+
+[[site]]
+name = "climb.flag"
+doc = "The climb has loaded a wall point's flags (bit 0: climbable), before the test that lets go when no point has it (x19: its component)"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x19:ptr:cct", "w10:u32:flags"]
+signature_offset = 0x4c
+signature = "3940b54a 370001ea 91002108"
+builds.e0f3ccfa = { fn = "f_8322d2f0", offset = 0x4c }

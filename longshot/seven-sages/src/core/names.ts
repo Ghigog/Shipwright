@@ -4,6 +4,8 @@
 export const TORCH = /^Obj_CandleStick/;
 export const TIME_BLOCK = /^Obj_SongOfTimeBlock/;
 export const GOSSIP_STONE = /^Obj_GossipStone/;
+/** Who waits for Saria's Song. Mido's and Darunia's files are read from flag-names.tsv only, the Skull Kid's is a guess. */
+export const KNOWS_SARIA = /Kokiri_Mido|Goron_Darunia|Skull_?Kid/i;
 
 export const MAGIC_FLAG = "PlayerStatus.MP";
 export const MAGIC_MAX_FLAG = "PlayerStatus.MPMax";
