@@ -110,6 +110,8 @@ export class FakeGame {
   permissions = null;
   /** Whether the mod holds the game still (game.pause). */
   held = false;
+  /** Link's bones, as actors.pose gives them. */
+  pose = null;
   /** The left stick, as the player tilts it. */
   stick = { x: 0, y: 0 };
   /** Which controller button each keybind setting has by default: run.mjs reads them from mod.toml. */
@@ -414,6 +416,7 @@ export class FakeGame {
     const actors = {
       list: (q) => game.#list(q),
       info: (a) => a.info(),
+      pose: () => (game.#need("actors.read"), game.pose),
       alive: (a) => a.alive(),
       freeze: (a, on) => a.freeze(on),
       damage: (a, n, src) => a.damage(n, src),
