@@ -125,7 +125,10 @@ GAME_NAMES = {
     "Item_NayruLove": "Nayrus Love",
     "Item_DinFire": "Dins Fire",
 }
-CONTAINED = {"Item_Quiver_Small", "Item_Arrow_Normal", "Item_Bomb"}  # come with the bow and the bomb bag
+CONTAINED = {
+    "Item_Quiver_Small", "Item_Arrow_Normal", "Item_Bomb",  # come with the bow and the bomb bag
+    "Item_StickBag_Small", "Item_NutBag_Small",  # only make room for sticks and nuts, which no seed relies on
+}
 GAME = HERE.parent / "seven-sages/src/sages"
 
 
