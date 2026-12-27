@@ -49,7 +49,7 @@ No part is a yes, so #15 has no sub-tickets.
 
 `src/sages/character.ts` makes the save's sage the character of snaildev99's
 [OoT Character Select](https://github.com/snaildev99/OoT-Character-Select) (0.2.2), when that mod is on. Confirmed in game: the mod
-runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Not yet seen in game: `cover.ts` and `gear.ts`.
+runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Seen in game too: the start as Saria, and no gloves on adult Saria.
 
 - The number is held to the sage's for the whole save. Ruto and Zelda have a child and an adult model, and change with Link.
 - A new model needs Link made again. An age change and a load do that. Otherwise Character Select does it as the - menu closes, so
@@ -57,6 +57,10 @@ runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Not yet s
 - `cover.ts` puts a dark cover with the sage's medallion over the picture, from a new save's first frame until the sage is made and
   home. The sage is made before the journey (unless an age change will do it), so Link is not seen. It goes by itself after 60 s.
 - Saria, Darunia, Rauru, Impa and Nabooru have one model, used at both ages. No sage but Ruto and Zelda has a second in the game.
+- The game holds a bomb to `Weapon_R` (`PlayerLifterParam`). In Link's pose that bone goes between the hands. Read in the game on
+  Saria, it stays in the right hand's grip instead, 13 cm to the side as a child, though the wrists are where the pose puts them.
+  What stops it is not known. `carry.ts` poses the bone between the wrists, upright, while something is carried. Not yet seen in game: whether
+  the bomb follows a posed bone.
 - Link's adult gauntlets, Goron and Zora tunics, and Iron and Hover Boots are models of his size, drawn over the sage. `gear.ts`
   hides them on every sage. They also hide some of the wearer's own materials by name (`Mt_Glove...`, `Mt_Boots...`, the tunic's), so
   a sage whose model uses such a name could lose that part: to look for in game.

@@ -10,7 +10,7 @@ runtime = "js"
 entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
-permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "actors.remove", "items.read", "items.grant", "ui.hud", "ui.window", "input.read", "input.write", "camera.write", "gfx.world", "storage"]
+permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "actors.remove", "actors.pose", "items.read", "items.grant", "ui.hud", "ui.window", "input.read", "input.write", "camera.write", "gfx.world", "storage"]
 
 [game]
 builds = ["*"]

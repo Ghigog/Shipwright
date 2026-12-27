@@ -14,6 +14,7 @@ import * as mirrorShield from "./items/mirror-shield.ts";
 import * as thrown from "./items/thrown.ts";
 import * as undead from "./items/undead.ts";
 import * as absent from "./sages/absent.ts";
+import * as carry from "./sages/carry.ts";
 import * as character from "./sages/character.ts";
 import * as colours from "./sages/colours.ts";
 import * as cover from "./sages/cover.ts";
@@ -36,6 +37,7 @@ import * as time from "./songs/time.ts";
 for (const feature of [
   cutscenes,
   absent,
+  carry,
   character,
   colours,
   cover,
