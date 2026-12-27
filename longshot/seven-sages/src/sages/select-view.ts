@@ -1,6 +1,6 @@
 // The sage select screen (#8): drawing only. The ring, the words and the pictures' names are in select.ts. Every
 // picture is the game's own, shown by its name, so the mod carries none. It fills the screen as a
-// new game begins and the game is held still behind it. Choosing a medallion asks once more, as the choice is for the whole
+// new game begins, and once it has drawn the game is held still behind it. Choosing a medallion asks once more, as the choice is for the whole
 // save; Back returns to the ring, and the ring can't be left without a sage.
 // Namespace imports, so a build without a piece (the window, the pause) still loads; each use checks for it first.
 import * as game from "longshot/game";
@@ -91,6 +91,8 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
     let mounted: ui.Mounted | null = null;
     let pause: { release(): void } | null = null;
     let loads: { off(): void } | null = null;
+    let watch: { off(): void } | null = null;
+    let drawn = false;
 
     const finish = (answer: Answer): void => {
       if (finished) return;
@@ -99,6 +101,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       mounted = null;
       pause?.release();
       loads?.off();
+      watch?.off();
       resolve(answer);
     };
 
@@ -114,7 +117,10 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       };
       const face = ui.h(ui.Canvas, {
         style: { size: { width: FACE, height: FACE } },
-        onDraw: (d: ui.Draw) => draw(d, sage, chosen),
+        onDraw: (d: ui.Draw) => {
+          draw(d, sage, chosen);
+          drawn = true;
+        },
       });
       // While it asks, the ring is only a picture: the focus is on the two answers.
       if (asking) return ui.h(ui.Box, { key: `picture-${sage.id}`, style }, face);
@@ -194,7 +200,6 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
           style: {
             size: { width: "100%", height: "100%" },
             background: "#1a110a",
-            radialGradient: { x: 0.34, y: 0.55, radius: 900, color: "#4a3218" },
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
@@ -238,14 +243,28 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       open();
     }
 
-    try {
-      pause = supports("game.pause", "sage select") && typeof game.pause === "function" ? game.pause() : null;
-    } catch (e) {
-      log.warn(`sage select: the game could not be held still: ${(e as Error).message}`);
-    }
+    const hold = (): void => {
+      try {
+        pause = supports("game.pause", "sage select") && typeof game.pause === "function" ? game.pause() : null;
+      } catch (e) {
+        log.warn(`sage select: the game could not be held still: ${(e as Error).message}`);
+      }
+    };
+    // Longshot builds the screen after mount() has returned, and takes it away without a word to us when it can't. So the
+    // game is held only once the screen has drawn, and let go if the screen is lost: never a black screen with no way on.
+    const look = (): void => {
+      if (mounted && !mounted.isMounted) {
+        log.warn("sage select: the screen was lost");
+        finish("unavailable");
+      } else if (drawn) {
+        drawn = false;
+        if (!pause) hold();
+      }
+    };
     loads = save.loaded.on(() => finish("cancelled"));
     try {
       open();
+      watch = game.frame.on(look);
     } catch (e) {
       log.warn(`sage select: the screen could not be shown: ${(e as Error).message}`);
       finish("unavailable");

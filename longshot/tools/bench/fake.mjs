@@ -51,6 +51,24 @@ const DESTINATIONS = [
   "Gerudo Valley", "Gerudo Fortress", "Desert Colossus", "Market", "Hyrule Castle",
 ];
 
+/** The style properties Longshot 4.3.1 takes. Its types list more than it does (radialGradient), and one it doesn't know
+ *  loses the whole screen. */
+const STYLES = new Set(("display boxSizing position direction overflow inset margin padding border size minSize maxSize aspectRatio "
+  + "alignItems alignSelf justifyItems justifySelf alignContent justifyContent gap flexDirection flexWrap flexBasis flexGrow "
+  + "flexShrink gridTemplateRows gridTemplateColumns gridAutoFlow gridRow gridColumn color fontSize fontWeight fontStyle "
+  + "lineHeight letterSpacing wordSpacing font fontVariantNumeric textAlign textWrapMode background borderColor borderRadius "
+  + "boxShadow opacity accent translate scale rotate transition enter exit drift hover focus press selected disabled keys").split(" "));
+
+/** Checks a tree's styles and draws its canvases. */
+function render(node) {
+  if (Array.isArray(node)) return node.forEach(render);
+  if (!node?.props) return;
+  for (const k of Object.keys(node.props.style ?? {}))
+    if (!STYLES.has(k)) throw new TypeError(`<${node.type?.name ?? node.type}>'s style has no property "${k}"`);
+  node.props.onDraw?.(new Proxy({}, { get: () => () => {} }), {});
+  render(node.props.children);
+}
+
 export class FakeGame {
   isReal = false;
   faults = [];
@@ -540,7 +558,17 @@ export class FakeGame {
       "longshot/ui": {
         notify: (text, options = {}) => game.notices.push({ text, ...options }),
         mount: (element) => {
-          const m = { element, isMounted: true, update: (e) => (m.element = e), unmount: () => (m.isMounted = false), open() {}, close() {} };
+          // (as Longshot does: a tree it can't build is taken away after mount() has returned, and only the log says why)
+          const build = () => {
+            try {
+              render(m.element);
+            } catch (e) {
+              m.isMounted = false;
+              game.logs.push({ level: "error", text: `fault in longshot/ui flush: ${e.message}`, frame: game.frame });
+            }
+          };
+          const m = { element, isMounted: true, update: (e) => (m.element = e, build()), unmount: () => (m.isMounted = false), open() {}, close() {} };
+          queueMicrotask(build);
           (game.mounted ??= []).push(m);
           // (after mount() has returned, as a player's press would come)
           if (game.onMount) queueMicrotask(() => m.isMounted && game.onMount(m));
