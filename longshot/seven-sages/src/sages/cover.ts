@@ -19,7 +19,9 @@ let left = 0;
 const view = (sage: Sage | null): ui.UiElement =>
   ui.h(ui.Box, {
     style: {
-      size: { width: 1920, height: 1080 },
+      position: "absolute",
+      inset: { left: 0, top: 0 },
+      size: { width: "100%", height: "100%" },
       background: "#1a110a",
       flexDirection: "column",
       alignItems: "center",

@@ -4,11 +4,12 @@
 // save; Back returns to the ring, and the ring can't be left without a sage.
 // Namespace imports, so a build without a piece (the window, the pause) still loads; each use checks for it first.
 import * as game from "longshot/game";
+import input from "longshot/input";
 import * as ui from "longshot/ui";
 import { save } from "longshot/storage";
 import log from "longshot/log";
 import { supports } from "../core/log.ts";
-import { LOOKS, panel, ringSpot } from "./select.ts";
+import { LOOKS, panel, pointedAt, ringSpot } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
 /** The sage confirmed; "cancelled" when a load came first; "unavailable" when this build can't show the screen. */
@@ -22,6 +23,7 @@ const PLATE = 208;
 const PANEL = 700;
 const PANEL_TALL = 850;
 const BRAID = 43;
+const DARK = "#1a110a";
 
 const INK = "#f4e8cc";
 const FAINT = "#b9a57f";
@@ -92,6 +94,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
     let pause: { release(): void } | null = null;
     let loads: { off(): void } | null = null;
     let watch: { off(): void } | null = null;
+    let backing: ui.Mounted | null = null;
     let drawn = false;
 
     const finish = (answer: Answer): void => {
@@ -99,6 +102,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       finished = true;
       mounted?.unmount();
       mounted = null;
+      backing?.unmount();
       pause?.release();
       loads?.off();
       watch?.off();
@@ -199,7 +203,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         ui.h(ui.Box, {
           style: {
             size: { width: "100%", height: "100%" },
-            background: "#1a110a",
+            background: DARK,
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
@@ -227,6 +231,10 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       );
 
     const open = (): void => {
+      // the same dark, under the window and shown with it
+      backing ??= ui.mount(ui.h(ui.Box, {
+        style: { position: "absolute", inset: { left: 0, top: 0 }, size: { width: "100%", height: "100%" }, background: DARK },
+      }), { surface: "hud", stack: false, hideWithGame: false });
       // (a window is mounted closed unless it says otherwise)
       mounted = ui.mount(view(), { open: true, focus: true });
     };
@@ -236,12 +244,12 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
       asking = ask;
       mounted?.update(view());
     };
-    // Back leaves the question. On the ring it brings the screen back: a save has to have its sage before anything else.
+    // Back leaves the question. On the ring it does nothing: a save has to have its sage before anything else. Longshot closes a
+    // window on Back whatever the mod says, so it is opened again, and the backing behind it keeps that from showing.
     function closed(): void {
       if (finished) return;
-      asking = only !== null;
-      mounted?.unmount();
-      open();
+      if (asking && !only) show(selected, false);
+      mounted?.open();
     }
 
     const hold = (): void => {
@@ -253,6 +261,12 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
     };
     // Longshot builds the screen after mount() has returned, and takes it away without a word to us when it can't. So the
     // game is held only once the screen has drawn, and let go if the screen is lost: never a black screen with no way on.
+    // The left stick points at a medallion. The keys' focus follows, as a control that newly asks for it is given it.
+    const point = (): void => {
+      if (!supports("input.pad.state", "sage select")) return;
+      const to = pointedAt(input.pad.state().left);
+      if (to !== null) show(to, false);
+    };
     const look = (): void => {
       if (mounted && !mounted.isMounted) {
         log.warn("sage select: the screen was lost");
@@ -261,6 +275,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
         drawn = false;
         if (!pause) hold();
       }
+      if (!finished && !asking) point();
     };
     loads = save.loaded.on(() => finish("cancelled"));
     try {

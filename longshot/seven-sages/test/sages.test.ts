@@ -124,6 +124,23 @@ export default {
     assert.deepEqual(travels(game), ["Graveyard"]);
     assert.ok(game.grants.some((g) => g.item === "Item_Hookshot"), "Impa's kit");
   },
+  "the stick chooses the medallion it points at, and Back on the ring keeps the screen": async (game, assert) => {
+    const bench = game as unknown as Bench & { stick: { x: number; y: number } };
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 20);
+    const screen = screens(game).at(-1)!;
+    const chosen = () => JSON.stringify(screen.element).match(/"focusKey":"sage-(\w+)"[^{}]*"selected":true/)?.[1];
+    bench.stick = { x: 0, y: -1 };
+    await game.frames(3);
+    assert.equal(chosen(), "ruto");
+    bench.stick = { x: 0, y: 0 };
+    await game.frames(3);
+    assert.equal(chosen(), "ruto", "it stays when the stick rests");
+    (screen.element as { props: { onClose(): void } }).props.onClose();
+    await game.frames(3);
+    assert.equal(screens(game).at(-1), screen, "the same screen");
+    assert.ok(screen.isMounted && bench.held);
+  },
   "a seed made for a sage offers only that sage, and items it gave aren't given again": async (game, assert) => {
     const bench = game as unknown as Bench;
     game.setFlag("SevenSages.Seed.impa", 0);

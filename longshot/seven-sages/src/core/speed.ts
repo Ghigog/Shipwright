@@ -1,5 +1,5 @@
 // Link's one speed rate. A mod holds a single rate, so every feature that changes his speed names its factor here, and they multiply.
-import { frame, state } from "longshot/game";
+import { frame, mapLoaded, mapLoading, state } from "longshot/game";
 import player from "longshot/player";
 import { save } from "longshot/storage";
 import { supports } from "./log.ts";
@@ -18,6 +18,14 @@ const HIGHEST = 4;
 
 export type SpeedFactor = "epona" | "hoverBoots" | "ironBoots";
 
+/**
+ * Seconds of play in a new map before the rate is held again. The game walks Link in by itself there, and a rate held through that
+ * sent him racing on for as long as the player kept running (Epona's Song into Hyrule Field).
+ */
+const ARRIVING = 2;
+/** The seconds still to wait; endless while a map loads. */
+let arriving = 0;
+
 const factors = new Map<SpeedFactor, number>();
 
 /** The game takes a rate only in play. One it refused is asked again there. */
@@ -26,7 +34,7 @@ let refused = false;
 /** Holds the product of every factor, clamped to the game's range; with none left, the rate is cleared. */
 function apply(): void {
   if (!supports("player.setSpeedRate", "the speed factors")) return;
-  if (factors.size === 0) {
+  if (factors.size === 0 || arriving > 0) {
     refused = !player.clearSpeedRate();
     return;
   }
@@ -51,8 +59,17 @@ export function clearSpeedFactors(): void {
 
 save.loaded.on(clearSpeedFactors);
 // (every frame, but the check is one read: the title screen has no Link to hold a rate for)
-frame.on(() => {
+mapLoading.on(() => {
+  if (factors.size === 0) return;
+  arriving = Infinity;
+  apply();
+});
+mapLoaded.on(() => {
+  if (arriving > 0) arriving = ARRIVING;
+});
+frame.on(({ dt }) => {
   const { mode } = state();
+  if (arriving > 0 && mode === "play" && (arriving -= dt) <= 0) apply();
   if (mode === "title") clearSpeedFactors();
   else if (refused && mode === "play") apply();
 });
