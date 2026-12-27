@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "ghigog/seven-sages-proof"
 name = "Seven Sages proof"
-version = "0.6.0"
+version = "0.6.1"
 description = "Test mod: checks in the game the Longshot features the Seven Sages port relies on. F7 runs the next check, F10 repeats the last; results go to the log as PROOF lines."
 author = "Ghigog"
 license = "GPL-3.0-or-later"

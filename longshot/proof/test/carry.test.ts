@@ -14,9 +14,14 @@ export default {
     const lines = game.logs.map((l) => l.text).filter((t) => t.includes("PROOF carry"));
     assert.ok(lines.some((t) => t.includes("Item_Bomb at 0.000,1.500,0.000")), lines.join("\n"));
     assert.ok(lines.some((t) => /Weapon_R 0\.200.* < Wrist_R 0\.100.* < Skl_Root 0\.000/.test(t)));
-    const before = lines.length;
+    const readings = () => game.logs.filter((l) => /PROOF carry.*Item_Bomb/.test(l.text)).length;
+    assert.ok(readings() >= 4 && readings() <= 6, `one each 0.3 s, not ${readings()}`);
+    const before = game.logs.filter((l) => l.text.includes("PROOF carry")).length;
     game.setActor("bomb", { lift: "thrown" });
     await game.frames(60, { dt: 1 / 30 });
     assert.equal(game.logs.filter((l) => l.text.includes("PROOF carry")).length, before, "nothing once it has left the hands");
+    game.setActor("bomb", { lift: "lifting" });
+    await game.frames(150, { dt: 1 / 30 });
+    assert.ok(readings() >= 13 && readings() <= 17, `a new hold is read again, for 3 s only, not ${readings()}`);
   },
 } satisfies Tests;
