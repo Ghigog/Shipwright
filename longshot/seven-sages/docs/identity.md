@@ -67,7 +67,9 @@ runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Seen in g
   What stops it is not known. `carry.ts` poses the bone between the wrists, upright, while something is lifted or carried. Seen in
   game: the bomb follows. About a second later the left hand turned
   inward: the game's hand IK (`HandIKSettingsParam`, `Player_Child_Lift`) reaches for points around `Weapon_R`, very likely where the
-  animation has it and not where we put it. So the arms are set back to the animation's too. Not yet seen in game.
+  animation has it and not where we put it. So the arms are set back to the animation's too.
+  Seen in game with only the joints set back: the left forearm stuck out to the side. The IK very likely takes the parent of the wrist
+  for the elbow, which on a sage is Character Select's still bone `Fx_Wrist_L`, so those bones are set back too. Not yet seen in game.
 - The pause menu's figure wears gauntlets, tunics and boots of its own, which exist only while the menu is up, when a script can hide
   nothing. `longshot/tools/hide_gear.py` makes copies of those six pieces, from the player's own game, that draw nothing and hide
   nothing on the wearer. Its output goes into the installed mod's `romfs` and never into this repository. Not yet seen in game. Known

@@ -72,7 +72,8 @@ export default {
     assert.equal(posing(game).posed.Weapon_R?.mode, "set");
     const wrist = BONES.find((b) => b.name === "Wrist_L")!;
     assert.deepEqual(posing(game).posed.Wrist_L?.rotation, wrist.rotation, "the left hand stays as the animation has it");
-    assert.equal(Object.keys(posing(game).posed).length, 7, "both arms");
+    assert.deepEqual(posing(game).posed.Fx_Wrist_L?.rotation, { yaw: 0, pitch: 0, roll: 0 }, "nor is the bone above it turned");
+    assert.equal(Object.keys(posing(game).posed).length, 13, "both arms, with the bones between");
     game.setActor("bomb", { lift: "lifting" });
     await game.frames(3);
     assert.equal(posing(game).posed.Weapon_R?.mode, "set", "from the moment it is taken out");

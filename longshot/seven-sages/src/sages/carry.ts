@@ -11,7 +11,11 @@ import { betweenHands } from "./hold.ts";
 
 /** Both arms, from the shoulder down. The game's own reach for the bomb still aims at the old grip, and turned the left hand inward
  *  after a second. actors.pose gives the arms as the animation has them, before that reach, so they are set back to that. */
-const ARMS = ["Arm_1_L", "Arm_2_L", "Wrist_L", "Arm_1_R", "Arm_2_R", "Wrist_R"];
+const JOINTS = ["Arm_1_L", "Arm_2_L", "Wrist_L", "Arm_1_R", "Arm_2_R", "Wrist_R"];
+/** Character Select puts a still bone "Fx_..." above each joint. With only the joints set back, the
+ *  left forearm stuck out to the side in game: very likely the reach takes the bone above the wrist for the elbow and turns that. */
+const STILL = JOINTS.map((name) => `Fx_${name}`);
+const NO_TURN = { yaw: 0, pitch: 0, roll: 0 };
 /** What is held to Weapon_R is this near to Link, in metres. */
 const REACH = 3;
 
@@ -36,10 +40,15 @@ function step(): void {
     posed = false;
     return;
   }
-  const arms = (bones ?? []).filter((b) => ARMS.includes(b.name));
+  const arms = (bones ?? []).filter((b) => JOINTS.includes(b.name) || STILL.includes(b.name));
   posed = actors.setPose(link, [
     { bone: "Weapon_R", ...pose, mode: "set" },
-    ...arms.map(({ name, translation, rotation }) => ({ bone: name, translation, rotation, mode: "set" as const })),
+    ...arms.map(({ name, translation, rotation }) => ({
+      bone: name,
+      translation,
+      rotation: STILL.includes(name) ? NO_TURN : rotation,
+      mode: "set" as const,
+    })),
   ]);
   if (!posed || said) return;
   said = true;
