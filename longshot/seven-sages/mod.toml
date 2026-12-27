@@ -11,7 +11,7 @@ entry = "src/main.ts"
 saves = "separate"
 multiplayer = "all"
 permissions = ["state.read", "state.write", "actors.read", "actors.write", "actors.spawn", "actors.remove", "actors.pose", "items.read", "items.grant", "ui.hud", "ui.window", "input.read", "input.write", "camera.write", "gfx.world", "storage", "hooks.unsafe"]
-snapshot = { on = "u32", skipBits = "u32" }
+snapshot = { on = "u32" }
 
 [game]
 builds = ["*"]
@@ -22,13 +22,6 @@ type = "toggle"
 label = "Sages are out of the world"
 default = false
 help = "Takes Saria, Darunia and Sheik out of the world, as you play in their place. Only for a Seven Sages seed: without one, their songs and gifts would be lost."
-
-[[settings]]
-id = "skip_cutscenes"
-type = "toggle"
-label = "Skip cutscenes"
-default = true
-help = "Skips every scene but item gets, map changes and songs. Turn it off if the game stands still after a scene."
 
 [[settings]]
 id = "detonate"
