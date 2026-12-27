@@ -9,6 +9,9 @@ import { supports } from "../core/log.ts";
 import { CHARACTER_FLAG } from "../core/names.ts";
 import { betweenHands } from "./hold.ts";
 
+/** Both arms, from the shoulder down. The game's own reach for the bomb still aims at the old grip, and turned the left hand inward
+ *  after a second. actors.pose gives the arms as the animation has them, before that reach, so they are set back to that. */
+const ARMS = ["Arm_1_L", "Arm_2_L", "Wrist_L", "Arm_1_R", "Arm_2_R", "Wrist_R"];
 /** What is held to Weapon_R is this near to Link, in metres. */
 const REACH = 3;
 
@@ -33,13 +36,17 @@ function step(): void {
     posed = false;
     return;
   }
-  posed = actors.poseBone(link, { bone: "Weapon_R", ...pose, mode: "set" });
+  const arms = (bones ?? []).filter((b) => ARMS.includes(b.name));
+  posed = actors.setPose(link, [
+    { bone: "Weapon_R", ...pose, mode: "set" },
+    ...arms.map(({ name, translation, rotation }) => ({ bone: name, translation, rotation, mode: "set" as const })),
+  ]);
   if (!posed || said) return;
   said = true;
   log.info("carry: what the sage carries is put between the hands");
 }
 
 export function start(): void {
-  if (!supports("actors.poseBone", "carry")) return;
+  if (!supports("actors.setPose", "carry")) return;
   frame.on(step);
 }

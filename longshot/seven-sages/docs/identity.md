@@ -65,7 +65,9 @@ runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Seen in g
 - The game holds a bomb to `Weapon_R` (`PlayerLifterParam`). In Link's pose that bone goes between the hands. Read in the game on
   Saria, it stays in the right hand's grip instead, 13 cm to the side as a child, though the wrists are where the pose puts them.
   What stops it is not known. `carry.ts` poses the bone between the wrists, upright, while something is lifted or carried. Seen in
-  game: the bomb follows. Open: about a second later the left hand turns inward, likely the game's hand IK (`Player_Child_Lift`).
+  game: the bomb follows. About a second later the left hand turned
+  inward: the game's hand IK (`HandIKSettingsParam`, `Player_Child_Lift`) reaches for points around `Weapon_R`, very likely where the
+  animation has it and not where we put it. So the arms are set back to the animation's too. Not yet seen in game.
 - Link's adult gauntlets, Goron and Zora tunics, and Iron and Hover Boots are models of his size, drawn over the sage. `gear.ts`
   hides them on every sage. They also hide some of the wearer's own materials by name (`Mt_Glove...`, `Mt_Boots...`, the tunic's), so
   a sage whose model uses such a name could lose that part: to look for in game.

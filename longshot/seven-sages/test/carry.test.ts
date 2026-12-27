@@ -40,7 +40,7 @@ const BONES: Bone[] = READ.map(([name, above, [x, y, z], [yaw, pitch, roll]], in
 const CHARACTER = "CharacterMenu_SelectedCharacter";
 interface Posing {
   pose: readonly Bone[] | null;
-  posed: Record<string, { mode: string }>;
+  posed: Record<string, { mode: string; rotation: Bone["rotation"] }>;
 }
 const posing = (game: FakeGame): Posing => game as unknown as Posing;
 const begin = async (game: FakeGame, character: boolean): Promise<void> => {
@@ -70,6 +70,9 @@ export default {
   "a sage's bone is posed only while something is carried": async (game, assert) => {
     await begin(game, true);
     assert.equal(posing(game).posed.Weapon_R?.mode, "set");
+    const wrist = BONES.find((b) => b.name === "Wrist_L")!;
+    assert.deepEqual(posing(game).posed.Wrist_L?.rotation, wrist.rotation, "the left hand stays as the animation has it");
+    assert.equal(Object.keys(posing(game).posed).length, 7, "both arms");
     game.setActor("bomb", { lift: "lifting" });
     await game.frames(3);
     assert.equal(posing(game).posed.Weapon_R?.mode, "set", "from the moment it is taken out");

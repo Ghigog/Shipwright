@@ -419,7 +419,7 @@ export class FakeGame {
       list: (q) => game.#list(q),
       info: (a) => a.info(),
       pose: () => (game.#need("actors.read"), game.pose),
-      poseBone: (_a, { bone, ...to }) => (game.#need("actors.pose"), playing() && !!(game.posed[bone] = to)),
+      setPose: (_a, bones) => (game.#need("actors.pose"), playing() && !!(game.posed = Object.fromEntries(bones.map(({ bone, ...to }) => [bone, to])))),
       clearPose: () => (game.#need("actors.pose"), game.posed = {}, true),
       alive: (a) => a.alive(),
       freeze: (a, on) => a.freeze(on),
