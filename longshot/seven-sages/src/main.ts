@@ -23,6 +23,7 @@ import * as gear from "./sages/gear.ts";
 import * as select from "./sages/select.ts";
 import * as setup from "./sages/setup.ts";
 import * as bolero from "./songs/bolero.ts";
+import * as climbLog from "./songs/climb-log.ts";
 import * as epona from "./songs/epona.ts";
 import * as lullaby from "./songs/lullaby.ts";
 import * as minuet from "./songs/minuet.ts";
@@ -47,6 +48,7 @@ for (const feature of [
   select,
   setup,
   bolero,
+  climbLog,
   epona,
   lullaby,
   minuet,
