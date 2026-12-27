@@ -68,11 +68,12 @@ runs on Longshot 4.3.1, and a new save's Link became Saria by himself. Seen in g
   game: the bomb follows. About a second later the left hand turned
   inward: the game's hand IK (`HandIKSettingsParam`, `Player_Child_Lift`) reaches for points around `Weapon_R`, very likely where the
   animation has it and not where we put it. So the arms are set back to the animation's too.
-  Seen in game with only the joints set back: the left forearm stuck out to the side. The IK very likely takes the parent of the wrist
-  for the elbow, which on a sage is Character Select's still bone `Fx_Wrist_L`, so those bones are set back too. Not yet seen in game.
+  Seen in game: as a child both hands hold the bomb. As an adult the left forearm stuck out to the side. The IK very likely takes the
+  parent of the wrist for the elbow, which on a sage is Character Select's still bone `Fx_Wrist_L`: at the elbow as a child, 11 cm away
+  as an adult. So as an adult those bones are set back too. That part is not yet seen in game.
 - The pause menu's figure wears gauntlets, tunics and boots of its own, which exist only while the menu is up, when a script can hide
   nothing. `longshot/tools/hide_gear.py` makes copies of those six pieces, from the player's own game, that draw nothing and hide
-  nothing on the wearer. Its output goes into the installed mod's `romfs` and never into this repository. Not yet seen in game. Known
+  nothing on the wearer. Its output goes into the installed mod's `romfs` and never into this repository. Seen in game: no gauntlets. Known
   cost: the gauntlets and boots also draw nothing when picked up, as they share the model, and plain Link looks bare-handed.
 - Link's adult gauntlets, Goron and Zora tunics, and Iron and Hover Boots are models of his size, drawn over the sage. `gear.ts`
   hides them on every sage. They also hide some of the wearer's own materials by name (`Mt_Glove...`, `Mt_Boots...`, the tunic's), so

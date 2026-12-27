@@ -12,8 +12,9 @@ import { betweenHands } from "./hold.ts";
 /** Both arms, from the shoulder down. The game's own reach for the bomb still aims at the old grip, and turned the left hand inward
  *  after a second. actors.pose gives the arms as the animation has them, before that reach, so they are set back to that. */
 const JOINTS = ["Arm_1_L", "Arm_2_L", "Wrist_L", "Arm_1_R", "Arm_2_R", "Wrist_R"];
-/** Character Select puts a still bone "Fx_..." above each joint. With only the joints set back, the
- *  left forearm stuck out to the side in game: very likely the reach takes the bone above the wrist for the elbow and turns that. */
+/** Character Select puts a still bone "Fx_..." above each joint. As a child the one above the wrist is at the elbow, and the joints alone
+ *  hold well. As an adult it is 11 cm away, and the left forearm stuck out to the side: very likely the reach takes it for the elbow and
+ *  turns it. So these are set back too, as an adult only. */
 const STILL = JOINTS.map((name) => `Fx_${name}`);
 const NO_TURN = { yaw: 0, pitch: 0, roll: 0 };
 /** What is held to Weapon_R is this near to Link, in metres. */
@@ -40,7 +41,7 @@ function step(): void {
     posed = false;
     return;
   }
-  const arms = (bones ?? []).filter((b) => JOINTS.includes(b.name) || STILL.includes(b.name));
+  const arms = (bones ?? []).filter((b) => JOINTS.includes(b.name) || (age === "adult" && STILL.includes(b.name)));
   posed = actors.setPose(link, [
     { bone: "Weapon_R", ...pose, mode: "set" },
     ...arms.map(({ name, translation, rotation }) => ({
