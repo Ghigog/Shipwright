@@ -36,7 +36,9 @@ seed from there:
   Hyrule Field. The Door of Time can't open for them first, since it waits for two scenes only a child can play. The seed
   always leaves those items in reach when a child is needed.
 - **Night, for those three,** counts only once the clock runs (after Zelda and the first walk into the field, as a child).
-- The mod takes a sage home on each load at their own age, so home counts as a place they can always get back to.
+- The mod takes a sage home on each load, so home counts as a place they can always get back to at their own age. At the
+  other age it isn't counted on, only checked (2026-12-27): with nothing but the kit, every sage can walk from their
+  `reload` place to all that is in reach from the Temple of Time or Hyrule Field. Check again when a `reload` changes.
 
 **These seeds need the Seven Sages mod.** It sets the age and home, gives the rest of the kit and changes the song.
 
