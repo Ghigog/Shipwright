@@ -20,12 +20,18 @@ on:
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - 'LICENSE'
+      # The Longshot port holds nothing these builds compile.
+      - 'longshot/**'
   pull_request:
+    # A pull request is filtered by its whole diff, so one workflow edit would build every later
+    # push to it. The push run above still builds a workflow change once.
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/**'
       - 'LICENSE'
+      - 'longshot/**'
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Fork change: queue instead of killing. hendrikmuhs/ccache-action saves its cache in a
