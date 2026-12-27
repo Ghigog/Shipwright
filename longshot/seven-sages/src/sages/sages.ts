@@ -42,6 +42,7 @@ export const SAGES: readonly Sage[] = [
   { id: "nabooru", name: "Nabooru", home: "Gerudo Fortress", spot: null, age: "adult", opens: ["gerudoCard"], reload: "Hyrule Field" },
   // The original spawns in the castle garden, which is a different scene. The destination arrives at the castle entrance. Spot needs reading in game.
   // At the adult age "Hyrule Castle" is travel.rs's GanonCastle, the outside of Ganon's Castle, which soh's savefile.cpp uses
-  // for Zelda's off-age reload (ENTR_CASTLE_GROUNDS_SOUTH_EXIT, adult rows). So it is the castle grounds in both ages.
-  { id: "zelda", name: "Zelda", home: "Hyrule Castle", spot: null, age: "child", opens: [], reload: "Hyrule Castle" },
+  // for Zelda's off-age reload (ENTR_CASTLE_GROUNDS_SOUTH_EXIT, adult rows). Which side of the broken bridge it arrives on
+  // needs reading in game: on the castle's side an adult Zelda would be shut in on every load, so until then it is the field.
+  { id: "zelda", name: "Zelda", home: "Hyrule Castle", spot: null, age: "child", opens: [], reload: "Hyrule Field" },
 ];

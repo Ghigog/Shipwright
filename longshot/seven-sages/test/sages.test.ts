@@ -172,7 +172,7 @@ export default {
     await seconds(game, 2);
     assert.deepEqual(screens(game).map((m) => m.isMounted), [false, true], "the old screen closed, a new one open");
   },
-  "loading Zelda at the adult age sends her to the castle grounds, and keeps her age": async (game, assert) => {
+  "loading Zelda at the adult age sends her to Hyrule Field, and keeps her age": async (game, assert) => {
     pick(game, 6);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 40);
@@ -180,7 +180,7 @@ export default {
     load(game, 0);
     game.enterMap("Hyrule Field", { age: "adult" });
     await seconds(game, 40);
-    assert.deepEqual(travels(game), ["Hyrule Castle", "Hyrule Castle"], "sent to the castle again");
+    assert.deepEqual(travels(game), ["Hyrule Castle", "Hyrule Field"], "sent to where she can't be shut in");
     assert.equal(game.state().age, "adult", "no age change");
   },
   "a scene that starts at home after a load is not left in the dark": async (game, assert) => {
