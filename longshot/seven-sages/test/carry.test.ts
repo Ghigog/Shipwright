@@ -80,6 +80,16 @@ export default {
     await game.frames(3);
     assert.deepEqual(posing(game).posed, {}, "the hand is the game's again");
   },
+  "as an adult the bones between the arm's joints are held still too": async (game, assert) => {
+    await begin(game, true);
+    game.enterMap("Hyrule Field", { age: "adult" });
+    await game.frames(300, { dt: 1 / 30 });
+    game.setActor("bomb", { file: "Item_Bomb", position: { x: 0, y: 1.2, z: 0 }, lift: "carried" });
+    await game.frames(3);
+    assert.equal(game.state().age, "adult");
+    assert.deepEqual(posing(game).posed.Fx_Wrist_L?.rotation, { yaw: 0, pitch: 0, roll: 0 });
+    assert.equal(Object.keys(posing(game).posed).length, 13, "both arms, with the bones between");
+  },
   "Link's own hands are never touched": async (game, assert) => {
     await begin(game, false);
     assert.deepEqual(posing(game).posed, {});
