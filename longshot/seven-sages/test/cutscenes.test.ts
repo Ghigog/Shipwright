@@ -1,11 +1,10 @@
-import type { Tests } from "longshot/testing";
-import { SCENES } from "../src/core/scenes.ts";
+import type { FakeGame, Tests } from "longshot/testing";
+
+const skipBits = (game: FakeGame): number | undefined => (game as unknown as { snapshot: { skipBits?: number } }).snapshot.skipBits;
 
 export default {
-  "each listed scene is skipped by its exact name": async (game, assert) => {
+  "scenes are skipped from the start, with the game's own bit": async (game, assert) => {
     await game.frames(2);
-    const { rules } = game as unknown as { rules: { side: string; rule: { event?: string } }[] };
-    assert.deepEqual(rules.filter((r) => r.side === "skips").map((r) => r.rule.event), [...SCENES]);
-    for (const name of SCENES) assert.match(name, /^\w{1,79}$/);
+    assert.equal(skipBits(game), 4);
   },
 } satisfies Tests;

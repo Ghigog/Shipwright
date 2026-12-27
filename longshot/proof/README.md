@@ -1,7 +1,6 @@
 # Seven Sages proof
 
 A test mod that checks, in the game, the Longshot features the Seven Sages mod depends on.
-It needs one OK in the launcher, as skipping scenes hooks the game's own code, and then a new build of the game.
 
 ## Running it
 
@@ -26,9 +25,6 @@ It needs one OK in the launcher, as skipping scenes hooks the game's own code, a
 8. prices: for 30 seconds shop prices are 1 rupee. Open a shop to see it.
 9. navi: Navi speaks one line, if this build has her voice.
 10. travel: asks to travel to Hyrule Field. Last, because it leaves the map.
-
-**Scenes:** every scene but item gets, map changes and songs is skipped (`sites.toml`, `rules.toml` and `src/scenes.ts`). The
-names it sees are logged as `SCENE`.
 
 A check that cannot run yet (no enemy or torch in reach) says so, and F7 tries it again.
 

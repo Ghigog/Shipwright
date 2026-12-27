@@ -24,7 +24,7 @@ function stop(why: string, tell = true): void {
 }
 
 export function start(): void {
-  const missing = sites().filter((s) => !s.built);
+  const missing = sites().filter((s) => s.name.startsWith("climb.") && !s.built);
   if (missing.length > 0) {
     log.warn(`Saria's Song: stays off, as this build of the game lacks ${missing.map((s) => `${s.name} (${s.why})`).join(", ")}`);
     return;

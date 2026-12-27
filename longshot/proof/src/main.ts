@@ -12,7 +12,6 @@ import log from "longshot/log";
 import player from "longshot/player";
 import { CHECKS, proof, runCheck } from "./checks.ts";
 import "./carry.ts";
-import "./scenes.ts";
 import { giveKit, nextPlace, switchAge } from "./kit.ts";
 
 /** The features this file and the checks use; the log says which this build lacks. */
