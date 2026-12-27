@@ -20,6 +20,13 @@ const permissions = (/^permissions = \[(.*)\]/m.exec(readFileSync(resolve(mod, "
 for (const f of readdirSync(resolve(mod, "src"), { recursive: true }).filter((f) => f.endsWith(".ts"))) {
   assert.ok(!/\bawait import\(|\bimport\([^)]*\)\.then/.test(readFileSync(resolve(mod, "src", f), "utf8")), `${f} uses import(), which Longshot does not have`);
 }
+// Longshot takes at most 4 comparisons in one rule's "when".
+const ruleFile = resolve(mod, "rules.toml");
+if (existsSync(ruleFile)) {
+  for (const [, list] of readFileSync(ruleFile, "utf8").matchAll(/^when = \[\n([\s\S]*?)^\]/gm)) {
+    assert.ok((list.match(/^\s*\{/gm) ?? []).length <= 4, `rules.toml: at most 4 comparisons in a when:\n${list}`);
+  }
+}
 const toml = readFileSync(resolve(mod, "mod.toml"), "utf8");
 for (const [, id] of toml.slice(toml.indexOf("[[settings]]")).matchAll(/^id = "(.*)"/gm)) {
   assert.match(id, /^[a-z][A-Za-z0-9_]{0,63}$/, `mod.toml: "${id}" is not a setting's id for Longshot`);

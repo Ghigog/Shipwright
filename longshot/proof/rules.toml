@@ -94,7 +94,6 @@ by = "snapshot.skipBits"
 site = "event.skipName"
 when = [
   { field = "[event+0x8]+0x0:u32", eq = 1970436424 }, # "Hyru"
-  { field = "[event+0x8]+0x4:u32", eq = 1766221164 }, # "leFi"
   { field = "[event+0x8]+0xc:u32", eq = 1869901639 }, # "Goto"
   { field = "[event+0x8]+0x1e:u32", eq = 1885692235 }, # "Kaep"
   { field = "[event+0x8]+0x22:u32", eq = 6386287 }, # "ora"
