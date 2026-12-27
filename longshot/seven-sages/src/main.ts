@@ -16,6 +16,8 @@ import * as undead from "./items/undead.ts";
 import * as absent from "./sages/absent.ts";
 import * as character from "./sages/character.ts";
 import * as colours from "./sages/colours.ts";
+import * as cover from "./sages/cover.ts";
+import * as gear from "./sages/gear.ts";
 import * as select from "./sages/select.ts";
 import * as setup from "./sages/setup.ts";
 import * as bolero from "./songs/bolero.ts";
@@ -36,6 +38,8 @@ for (const feature of [
   absent,
   character,
   colours,
+  cover,
+  gear,
   select,
   setup,
   bolero,

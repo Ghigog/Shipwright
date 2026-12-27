@@ -1,13 +1,15 @@
 // A new Seven Sages save (#7, #8, #9, #10, #11, #12, #13). The sage is chosen once, the first time Link is in play on a save
 // with none stored, on the select screen, and never changes. A Seven Sages seed names its own sage. Later loads of that save
 // bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
-import { flags, mapLoaded, state, update } from "longshot/game";
+import { flags, frame, mapLoaded, state, update } from "longshot/game";
 import * as items from "longshot/items";
 import log from "longshot/log";
 import player from "longshot/player";
 import { save } from "longshot/storage";
 import { meter, setMagic } from "../core/magic.ts";
 import { supports } from "../core/log.ts";
+import { whenRight } from "./character.ts";
+import { cover, isCovered, setPicking, uncover } from "./cover.ts";
 import { bringHome } from "./home.ts";
 import { isMagic, kitOf, type Wear } from "./kits.ts";
 import { askSage } from "./select-view.ts";
@@ -26,6 +28,11 @@ const KIT_DONE_KEY = "kitDone";
 /** Play frames the kit waits for its items and for Link's age before it gives up (about 15 s at 60 fps). */
 const KIT_TRIES = 900;
 
+/** Seconds of play before each step of the journey home, which the cover hides. */
+const QUICK = 1;
+/** The longest wait for Link to be made as the sage, before the journey and again after it, in seconds. */
+const MAKE = 12;
+
 /** The kit still to finish this session. `grants` holds how each grant ended, as this session's promises said. */
 interface KitWait {
   readonly sage: Sage;
@@ -37,6 +44,8 @@ interface KitWait {
 
 /** True from a load until Link is first in play after it. */
 let justLoaded = true;
+/** True from a save's load, so the start of the game itself is not covered. */
+let opening = false;
 /** Counts loads: a step begun before one does nothing after it. */
 let generation = 0;
 let todo: Change[] | null = null;
@@ -141,15 +150,26 @@ function stepKit(): void {
 async function begin(): Promise<void> {
   const gen = generation;
   const stored = storedSage();
+  cover();
+  setPicking(stored === null);
   const sage = stored ?? (await pickSage());
   // A load while the window was up, or while a step was waiting, means this save's choice is not taken.
   if (!sage || gen !== generation) return;
+  setPicking(false);
   if (stored === null) save.set(SAGE_KEY, sage.id);
   // Once settled, a sage at the other age stays where the save is, unless they have a reload place (#12).
   const settled = save.get(HOME_DONE_KEY) === true;
   const otherAge = settled && state().age !== sage.age;
-  if (!otherAge) bringHome(sage, () => save.set(HOME_DONE_KEY, true));
-  else if (sage.reload !== null) bringHome(sage, () => undefined, sage.reload);
+  const arrived = (): void => {
+    if (!otherAge) save.set(HOME_DONE_KEY, true);
+    whenRight(MAKE, uncover);
+  };
+  if (otherAge && sage.reload === null) uncover();
+  else {
+    cover(sage);
+    // Link is made as the sage first, so the sage is who arrives.
+    whenRight(MAKE, () => bringHome(sage, arrived, uncover, otherAge ? sage.reload : null, QUICK));
+  }
   todo = save.get(WORLD_DONE_KEY) === true ? null : worldFor(sage);
   startKit(sage);
   openWorld();
@@ -165,10 +185,17 @@ function openWorld(): void {
 
 export function start(): void {
   save.loaded.on(() => {
-    justLoaded = true;
+    justLoaded = opening = true;
     generation++;
     todo = null;
     kit = null;
+  });
+  // From the first frame of the map, before Link can be seen in it.
+  frame.on(() => {
+    const { mode } = state();
+    if (!opening || !justLoaded) return;
+    if (!isCovered() && mode === "loading") cover();
+    else if (isCovered() && mode === "movie") uncover();
   });
   update.on(() => {
     if (justLoaded && inPlay()) {

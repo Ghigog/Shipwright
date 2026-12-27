@@ -1,7 +1,7 @@
 // The sage's own model through OoT Character Select (#65). The bench has no such mod, so a test sets its two flags itself and
 // plays the part of the game's - menu.
 import type { FakeGame, Tests } from "longshot/testing";
-import { pick } from "./pick.ts";
+import { covered, pick } from "./pick.ts";
 import { characterFor } from "../src/sages/characters.ts";
 import { SAGES } from "../src/sages/sages.ts";
 
@@ -10,6 +10,7 @@ const SWAP = "CharacterMenu_FieldSwapPending";
 interface Bench {
   writes: { flag?: string }[];
   presses: string[];
+  travels: string[];
   loadSlot(n: number): void;
   setState(s: { mode: string }): void;
 }
@@ -48,10 +49,14 @@ export default {
     assert.deepEqual(bench(game).presses, ["minus"]);
     await game.frames(2);
     assert.equal(game.flag(SWAP), 1, "the menu is asked to make Link again");
+    assert.ok(covered(game), "under the cover, so Link is never seen");
+    assert.deepEqual(bench(game).travels, [], "Saria first, and only then home");
     await menuSwaps(game);
     assert.deepEqual(bench(game).presses, ["minus", "minus"]);
     await seconds(game, 60);
     assert.equal(bench(game).presses.length, 2, "once is enough");
+    assert.deepEqual(bench(game).travels, ["Sacred Forest Meadow"]);
+    assert.ok(!covered(game));
   },
   "a menu that never opens is given up, and left for the player's own": async (game, assert) => {
     begin(game, 1);

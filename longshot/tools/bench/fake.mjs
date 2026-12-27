@@ -210,6 +210,10 @@ export class FakeGame {
     this.#send("songPlayed", { song, source });
     return this;
   }
+  /** An actor as it is now. */
+  actor(key) {
+    return this.#info(key);
+  }
   setActor(key, spec = {}) {
     const old = this.#actors.get(key);
     const file = spec.file ?? old?.file ?? "Obj_Test";
@@ -348,7 +352,7 @@ export class FakeGame {
       setLife: (life) => !!Object.assign(write({ life }) || {}, { life }).life,
       setPosition: (position) => !!Object.assign(write({ position }) || {}, { position }) && !!live(),
       setVelocity: (velocity) => !!Object.assign(write({ velocity }) || {}, { velocity }) && !!live(),
-      setVisible: (visible) => !!write({ visible }),
+      setVisible: (visible) => !!Object.assign(write({ visible }) || {}, { visible }) && !!live() && game.#state.mode === "play",
       light: () => !!(live()?.shootable && write({ light: true }) && game.lights.push(key)),
       despawn: () => (game.#need("actors.remove"), live() ? (game.removeActor(key), true) : false),
     };
@@ -570,7 +574,7 @@ export class FakeGame {
             }
           };
           // (a window is mounted closed unless it is asked to open; a closed one is never seen or pressed)
-          const m = { element, isMounted: true, isOpen: options.open === true, update: (e) => (m.element = e, build()), unmount: () => (m.isMounted = m.isOpen = false),
+          const m = { element, surface: options.surface ?? null, isMounted: true, isOpen: options.open === true, update: (e) => (m.element = e, build()), unmount: () => (m.isMounted = m.isOpen = false),
             open: () => (m.isOpen = true), close: () => (m.isOpen = false) };
           queueMicrotask(build);
           (game.mounted ??= []).push(m);

@@ -1,5 +1,5 @@
 import type { FakeGame, Tests } from "longshot/testing";
-import { type Bench, pick, press } from "./pick.ts";
+import { type Bench, covered, pick, press, screens } from "./pick.ts";
 
 const MIDO = "KokiriForest_Npc_Kokiri_Mido_Child_Blocker";
 const WEST_GATE = "Gerudo_phantomdesert_gate";
@@ -19,6 +19,27 @@ export default {
     game.enterMap("Hyrule Field");
     await seconds(game, 40);
     assert.deepEqual(travels(game), ["Graveyard"], "leaving home is allowed");
+  },
+  "the cover is up from the first frame until the sage is home, and never stays": async (game, assert) => {
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 90);
+    assert.ok(covered(game), "the player may take as long as they like to pick");
+    const { element } = screens(game).at(-1)!;
+    press(element, "sage-impa");
+    press(screens(game).at(-1)!.element, "begin");
+    await seconds(game, 1);
+    assert.ok(covered(game) && travels(game).length === 0, "still covered before the journey");
+    await seconds(game, 30);
+    assert.deepEqual(travels(game), ["Graveyard"]);
+    assert.ok(!covered(game), "home, and the picture is back");
+  },
+  "a journey the game never allows still gives the picture back": async (game, assert) => {
+    pick(game, 4);
+    const never = game as unknown as { setAgeAnswer(a: object): void };
+    for (let i = 0; i < 60; i++) never.setAgeAnswer({ done: false, map: null, why: "an event is playing" });
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 70);
+    assert.ok(!covered(game));
   },
   "a refused age change is asked again": async (game, assert) => {
     pick(game, 4);
@@ -86,7 +107,7 @@ export default {
     const bench = game as unknown as Bench;
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 20);
-    const last = () => bench.mounted!.at(-1)!;
+    const last = () => screens(game).at(-1)!;
     assert.ok(bench.held, "held still");
     assert.equal(game.grants.length, 0, "nothing given before the choice");
     assert.deepEqual(travels(game), []);
@@ -107,7 +128,7 @@ export default {
     const bench = game as unknown as Bench & { stick: { x: number; y: number } };
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 20);
-    const screen = bench.mounted!.at(-1)!;
+    const screen = screens(game).at(-1)!;
     const chosen = () => JSON.stringify(screen.element).match(/"focusKey":"sage-(\w+)"[^{}]*"selected":true/)?.[1];
     bench.stick = { x: 0, y: -1 };
     await game.frames(3);
@@ -117,7 +138,7 @@ export default {
     assert.equal(chosen(), "ruto", "it stays when the stick rests");
     (screen.element as { props: { onClose(): void } }).props.onClose();
     await game.frames(3);
-    assert.equal(bench.mounted!.at(-1), screen, "the same screen");
+    assert.equal(screens(game).at(-1), screen, "the same screen");
     assert.ok(screen.isMounted && bench.held);
   },
   "a seed made for a sage offers only that sage, and items it gave aren't given again": async (game, assert) => {
@@ -126,7 +147,7 @@ export default {
     game.setHeld("Item_Hookshot", 1);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 2);
-    const last = () => bench.mounted!.at(-1)!;
+    const last = () => screens(game).at(-1)!;
     assert.ok(!press(last().element, "sage-saria") && !press(last().element, "back"), "no other sage");
     (last().element as { props: { onClose(): void } }).props.onClose();
     assert.ok(press(last().element, "begin"));
@@ -142,15 +163,14 @@ export default {
     load(game, 0);
     game.enterMap("Hyrule Field", { age: "child" });
     await seconds(game, 20);
-    assert.equal((game as unknown as Bench).mounted!.length, 2, "the first screen and its backing only");
+    assert.equal(screens(game).length, 1);
   },
   "loading another save while the screen is up asks again for that save": async (game, assert) => {
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 2);
     load(game, 1);
     await seconds(game, 2);
-    const { mounted } = game as unknown as { mounted: { element: unknown; isMounted: boolean }[] };
-    assert.deepEqual(mounted.map((m) => m.isMounted), [false, false, true, true], "the old screen and its backing closed, new ones open");
+    assert.deepEqual(screens(game).map((m) => m.isMounted), [false, true], "the old screen closed, a new one open");
   },
   "loading Zelda at the adult age sends her to the castle grounds, and keeps her age": async (game, assert) => {
     pick(game, 6);
