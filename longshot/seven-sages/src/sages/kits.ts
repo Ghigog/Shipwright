@@ -5,7 +5,7 @@ import type { EquipmentSlot } from "longshot";
 import type { Sage } from "./sages.ts";
 
 export interface KitItem {
-  /** The name the panel shows. */
+  /** The name the panel shows; empty for what it leaves out. */
   readonly label: string;
   /** The game's actor name, as items.grant takes it. */
   readonly item: string;
@@ -52,12 +52,15 @@ export const KITS: Readonly<Record<string, Kit>> = {
     ],
     wear: [],
   },
-  // Sticks and nuts amounts as soh's GiveLinkDekuSticks(10) and GiveLinkDekuNuts(20).
+  // Sticks and nuts amounts as soh's GiveLinkDekuSticks(10) and GiveLinkDekuNuts(20). The game has no room for either before
+  // their bags (seen in the game: the grants waited for good), so the smallest bags come first.
   saria: {
     items: [
       MAGIC,
       { label: "Fairy Ocarina", item: "Item_Ocarina_Fairy", count: 1 },
       { label: "Saria's Song", item: "Item_Melody_SariaSong", count: 1 },
+      { label: "", item: "Item_StickBag_Small", count: 1 },
+      { label: "", item: "Item_NutBag_Small", count: 1 },
       { label: "Deku Sticks", item: "Item_DekuStick", count: 10 },
       { label: "Deku Nuts", item: "Item_DekuNut", count: 20 },
     ],
@@ -125,4 +128,4 @@ export const kitOf = (sage: Sage): Kit => KITS[sage.id];
 
 /** The kit as the panel words it: each item once, with its amount when it is more than one. */
 export const kitLines = (sage: Sage): string[] =>
-  kitOf(sage).items.map((i) => (i.count > 1 ? `${i.label} x${i.count}` : i.label));
+  kitOf(sage).items.filter((i) => i.label !== "").map((i) => (i.count > 1 ? `${i.label} x${i.count}` : i.label));

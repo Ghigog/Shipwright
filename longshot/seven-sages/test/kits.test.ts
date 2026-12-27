@@ -16,6 +16,8 @@ export default {
       MAGIC,
       "Item_Ocarina_Fairy",
       "Item_Melody_SariaSong",
+      "Item_StickBag_Small",
+      "Item_NutBag_Small",
       "Item_DekuStick x10",
       "Item_DekuNut x20",
     ]);

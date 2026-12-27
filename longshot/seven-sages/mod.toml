@@ -27,7 +27,7 @@ id = "skip_cutscenes"
 type = "toggle"
 label = "Skip cutscenes"
 default = true
-help = "Skips the owl in Hyrule Field and Saria's answer to her song. More scenes are added as they are tested."
+help = "Not working yet: Longshot takes the owl's and Saria's scenes from us but still plays them."
 
 [[settings]]
 id = "detonate"

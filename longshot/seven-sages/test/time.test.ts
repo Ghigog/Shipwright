@@ -41,6 +41,20 @@ export default {
     assert.equal(game.state().age, "adult");
     assert.ok(!covered(game));
   },
+  "a scene that starts in the new age is not left in the dark": async (game, assert) => {
+    pick(game, 1);
+    game.enterMap("SacredForestMeadow_Child", { age: "child" }).setPlayer({ life: 12, maxLife: 12 });
+    await game.frames(60 * 40);
+    game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 240);
+    await game.frames(2);
+    game.playSong("songOfTime");
+    for (let i = 0; i < 300 && game.state().age === "child"; i++) await game.frames(1);
+    assert.equal(game.state().age, "adult");
+    game.setState({ mode: "movie" });
+    assert.ok(covered(game), "dark on arrival");
+    await game.frames(60 * 3);
+    assert.ok(!covered(game), "the scene is seen");
+  },
   "with too little magic the age stays put": async (game, assert) => {
     game.enterMap("test-field", { age: "adult" }).setPlayer({ life: 12, maxLife: 12 });
     game.setFlag("PlayerStatus.MPMax", 240).setFlag("PlayerStatus.MP", 119);

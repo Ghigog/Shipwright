@@ -4,6 +4,7 @@ import { frame, state } from "longshot/game";
 import log from "longshot/log";
 import * as ui from "longshot/ui";
 import { save } from "longshot/storage";
+import { wholeScreen } from "../core/screen.ts";
 import { LOOKS } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
@@ -23,7 +24,7 @@ const view = (sage: Sage | null): ui.UiElement =>
     style: {
       position: "absolute",
       inset: { left: 0, top: 0 },
-      size: { width: "100%", height: "100%" },
+      size: wholeScreen(),
       background: "#1a110a",
       enter: { opacity: 0, duration: FADE },
       exit: { opacity: 0, duration: FADE },

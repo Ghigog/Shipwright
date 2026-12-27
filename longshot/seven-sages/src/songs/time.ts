@@ -19,6 +19,8 @@ const MOST_TRIES = 6;
 const DARK = 0.35;
 /** The longest real seconds the player waits in the dark for the character of the new age. */
 const MADE = 12;
+/** A scene of the game's own can start in the new age, such as Sheik at the Forest Temple. After these real seconds of it, it is shown. */
+const SCENE = 2;
 
 /** The place a map shows, whichever age it is for: "HyruleField_Child" and "HyruleField_Adult" are the same field. */
 const place = (map: string | null): string => (map ?? "").replace(/_(Child|Adult)$/, "");
@@ -33,8 +35,18 @@ function returnTo(at: Vec3 | null, from: string): void {
     const back = place(map) === from ? at : null;
     let tries = 0;
     let wait = 0;
+    let scene = 0;
+    // (real time: a scene can hold the game's own back)
+    const scenes = frame.on(({ dt }) => {
+      scene = state().mode === "movie" ? scene + dt : 0;
+      if (scene < SCENE) return;
+      scenes.off();
+      watch.off();
+      uncover();
+    });
     const watch = update.on(({ dt }) => {
       const end = (): void => {
+        scenes.off();
         watch.off();
         arrived();
       };

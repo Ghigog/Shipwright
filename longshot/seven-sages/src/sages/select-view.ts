@@ -9,6 +9,7 @@ import * as ui from "longshot/ui";
 import { save } from "longshot/storage";
 import log from "longshot/log";
 import { supports } from "../core/log.ts";
+import { wholeScreen } from "../core/screen.ts";
 import { LOOKS, panel, pointedAt, ringSpot } from "./select.ts";
 import type { Sage } from "./sages.ts";
 
@@ -233,7 +234,7 @@ export function askSage(sages: readonly Sage[], only: Sage | null = null): Promi
     const open = (): void => {
       // the same dark, under the window and shown with it
       backing ??= ui.mount(ui.h(ui.Box, {
-        style: { position: "absolute", inset: { left: 0, top: 0 }, size: { width: "100%", height: "100%" }, background: DARK },
+        style: { position: "absolute", inset: { left: 0, top: 0 }, size: wholeScreen(), background: DARK },
       }), { surface: "hud", stack: false, hideWithGame: false });
       // (a window is mounted closed unless it says otherwise)
       mounted = ui.mount(view(), { open: true, focus: true });
