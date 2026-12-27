@@ -57,12 +57,14 @@ export function cover(sage: Sage | null = null, showScenes = false): void {
   if (mounted?.isMounted) return mounted.update(view(sage));
   try {
     mounted = ui.mount(view(sage), { surface: "hud", stack: false, hideWithGame: false });
+    log.info(`cover: on, in ${state().map} (${state().mode})`);
   } catch (e) {
     log.warn(`cover: could not be shown: ${(e as Error).message}`);
   }
 }
 
 export function uncover(): void {
+  if (mounted) log.info(`cover: off, in ${state().map} (${state().mode})`);
   mounted?.unmount();
   mounted = null;
 }
