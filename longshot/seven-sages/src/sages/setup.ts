@@ -1,6 +1,6 @@
 // A new Seven Sages save (#7, #8, #9, #10, #11, #12, #13). The sage is chosen once, the first time Link is in play on a save
-// with none stored, on the select screen, and never changes. A Seven Sages seed names
-// its own sage. Later loads of that save bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
+// with none stored, on the select screen, and never changes. A Seven Sages seed names its own sage. Later loads of that save
+// bring the sage home once. The mod has its own save folder (mod.toml: saves = "separate").
 import { flags, mapLoaded, state, update } from "longshot/game";
 import * as items from "longshot/items";
 import log from "longshot/log";
