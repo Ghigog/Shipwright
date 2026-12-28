@@ -112,8 +112,9 @@ const has = (item: string): boolean => {
   return tier.slice(tier.indexOf(item)).some((i) => (items.held(i) ?? 0) > 0);
 };
 
-/** Enemies, then torches, then boulders and bombable walls. */
-const PLACES = ["Hyrule Field", "Goron City", "Death Mountain Trail", "Graveyard"] as const;
+/** First the castle: which side of its broken bridge an adult arrives on decides if Zelda can load there. Then enemies, torches,
+ *  boulders and bombable walls. */
+const PLACES = ["Hyrule Castle", "Hyrule Field", "Goron City", "Death Mountain Trail", "Graveyard"] as const;
 
 const ready = (): boolean => state().mode === "play" && player.state() !== null;
 

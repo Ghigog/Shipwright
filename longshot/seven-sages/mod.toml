@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "ghigog/seven-sages"
 name = "Seven Sages"
-version = "0.3.0"
+version = "0.3.1"
 description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
 author = "Ghigog"
 license = "GPL-3.0-or-later"
@@ -50,7 +50,7 @@ id = "test_place"
 type = "keybind"
 label = "Test: go to the next place"
 default = "F4"
-help = "Goes to Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
+help = "Goes to Hyrule Castle, Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
 
 [[settings]]
 id = "test_age"

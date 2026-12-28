@@ -70,6 +70,62 @@ signature_offset = 0xe30
 signature = "52800101 aa1303e0 97fff7be b94e4e88"
 builds.e0f3ccfa = { fn = "f_827ebb70", offset = 0xe30 }
 
+[[site]]
+name = "climb.lean"
+doc = "The climber's lean from upright in degrees, before the 70 degree test"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x21:ptr:cct", "s0:f32:lean"]
+signature_offset = 0x90
+signature = "52a85188 1e210800 1e270101 1e212000"
+guards = [{ offset = 0xa4, signature = "52800048 b92132a8" }]
+builds.e0f3ccfa = { fn = "f_832315d0", offset = 0x94 }
+
+[[site]]
+name = "climb.pullup"
+doc = "The pull-up test has answered (bit 0: yes)"
+at = "before"
+shape = "event"
+thread = "worker"
+args = ["x19:ptr:cct", "w0:u32:answer"]
+signature_offset = 0x5a4
+signature = "aa1303e8 36000140 7942e2a9 321f0129"
+builds.e0f3ccfa = { fn = "f_8322b610", offset = 0x5a4 }
+
+[[site]]
+name = "climb.topslope"
+doc = "The pull-up test found a surface: its slope and the most allowed, in radians"
+at = "before"
+shape = "event"
+thread = "worker"
+args = ["x20:ptr:cct", "s0:f32:slope", "s1:f32:most"]
+signature_offset = 0xcf0
+signature = "1e212000 54ff9a8c b961c288 7100091f"
+builds.e0f3ccfa = { fn = "f_83230210", offset = 0xcf0 }
+
+[[site]]
+name = "climb.topcast"
+doc = "The pull-up test's last cast, down onto the top, has answered (bit 0: hit)"
+at = "before"
+shape = "event"
+thread = "worker"
+args = ["w0:u32:hit"]
+signature_offset = 0xe98
+signature = "36000ee0 f940b753 910103e8 aa1303e0"
+builds.e0f3ccfa = { fn = "f_83230210", offset = 0xe98 }
+
+[[site]]
+name = "climb.unridable"
+doc = "A wall point's mark byte is loaded (bit 5: Unridable)"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x23:ptr:point", "w10:u32:bits"]
+signature_offset = 0x3ac
+signature = "3940294a 362800ea b9616ea8 32160108"
+builds.e0f3ccfa = { fn = "f_83234140", offset = 0x3ac }
+
 # ---- the climb's own wall cast: four loads of the climb's type, each before it picks a collision layer ----
 
 [[site]]
@@ -126,6 +182,18 @@ args = ["x19:ptr:cct", "w10:u32:flags"]
 signature_offset = 0x4c
 signature = "3940b54a 370001ea 91002108"
 builds.e0f3ccfa = { fn = "f_8322d2f0", offset = 0x4c }
+
+[[site]]
+name = "climb.marks"
+doc = "Byte +0x216d of the climb's component is loaded; bit 2 (something touched is Unridable) makes it let go"
+at = "after"
+shape = "event"
+thread = "worker"
+args = ["x21:ptr:cct", "w9:u32:marks"]
+signature_offset = 0xe8
+signature = "52842da9 aa1503e8 38696aa9 37100b89 b9612d09"
+guards = [{ offset = 0x264, signature = "52800029 b9213109" }]
+builds.e0f3ccfa = { fn = "f_832315d0", offset = 0xf0 }
 
 # ---- scenes ----
 

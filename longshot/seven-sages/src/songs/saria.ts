@@ -12,6 +12,9 @@ import { onFreeSong } from "../core/songs.ts";
 
 const SECONDS = 20;
 
+/** The sites the climb works by. (The others only read, for climb-log.ts.) */
+const NEEDED = ["wall", "probe", "cast1", "cast2", "cast3", "collect", "flag", "marks"].map((n) => `climb.${n}`);
+
 let timer: Subscription | null = null;
 
 function stop(why: string, tell = true): void {
@@ -24,7 +27,7 @@ function stop(why: string, tell = true): void {
 }
 
 export function start(): void {
-  const missing = sites().filter((s) => s.name.startsWith("climb.") && !s.built);
+  const missing = sites().filter((s) => NEEDED.includes(s.name) && !s.built);
   if (missing.length > 0) {
     log.warn(`Saria's Song: stays off, as this build of the game lacks ${missing.map((s) => `${s.name} (${s.why})`).join(", ")}`);
     return;

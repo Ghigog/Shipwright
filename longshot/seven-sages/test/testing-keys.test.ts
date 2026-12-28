@@ -34,6 +34,6 @@ export default {
     assert.equal(game.flag("PlayerStatus.MP"), 240);
     game.input.tapKey("test_place");
     await game.frames(5);
-    assert.equal(game.state().map, "Hyrule Field");
+    assert.equal(game.state().map, "Hyrule Castle");
   },
 } satisfies Tests;
