@@ -42,7 +42,7 @@ export function start(): void {
   if (!supports("actors.despawn", "open ways")) return;
   mapLoaded.on(() => {
     waiting.clear();
-    actors.list().forEach(take);
+    actors.list({ file: FILE }).forEach(take);
   });
   frame.on(settle);
   if (!supports("actors.spawned", "open ways")) return;

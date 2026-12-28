@@ -58,6 +58,8 @@ export function start(): void {
   actors.spawned.on((e) => take(e.file, e.key, e.actor));
   // The sages already standing in a map when the mod starts are not told again (`spawned`), so look once per load.
   mapLoaded.on(() => {
+    // (a full list takes milliseconds, so not when no sage would go)
+    if (seedSage() === null && settings.get("sages_away") !== true) return;
     for (const a of actors.list()) take(a.file, a.key, a.actor);
   });
   // Sages found during a scene wait here, and go as soon as play comes back.
