@@ -44,7 +44,7 @@ export default {
   },
   "a Seven Sages seed takes them away with the setting off": {
     run: async (game, assert) => {
-      game.setFlag("SevenSages.Seed.impa", true);
+      game.setFlag("SevenSages.Seed.impa", 1);
       game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });
       await game.frames(2);
       const gone = ["Npc_Kokiri_Saria_Child_SacredForestMeadow", "Npc_Zora_Ruto_Adult_001", "Npc_Zora_Ruto_Child_001", "Npc_Gerudo_Nabooru_Child", "Npc_Hylia_Impa_Child", "Npc_Hylia_Zelda_Child", "Npc_Hylia_Zelda_Adult", "EftLoc_FinalBattleField_ZeldaMagic_00"];

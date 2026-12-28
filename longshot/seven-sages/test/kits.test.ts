@@ -59,7 +59,7 @@ export default {
     assert.deepStrictEqual(granted(game), ["Armor_Adult_HoverBoot", "Weapon_Shield_Mirror"]);
   },
   "in a seed every sage also has Zelda's Letter": async (game, assert) => {
-    game.setFlag("SevenSages.Seed.ruto", true);
+    game.setFlag("SevenSages.Seed.ruto", 1);
     pick(game, 3);
     game.enterMap("KokiriForest_Child", { age: "child" });
     await seconds(game, 2);
