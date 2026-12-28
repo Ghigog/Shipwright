@@ -35,6 +35,8 @@ import * as serenade from "./songs/serenade.ts";
 import * as storms from "./songs/storms.ts";
 import * as sunHearts from "./songs/sun-hearts.ts";
 import * as time from "./songs/time.ts";
+import * as testCarry from "./testing/carry-log.ts";
+import * as testKeys from "./testing/keys.ts";
 
 for (const feature of [
   cutscenes,
@@ -60,6 +62,8 @@ for (const feature of [
   storms,
   sunHearts,
   time,
+  testCarry,
+  testKeys,
   arrows,
   bombchu,
   boots,

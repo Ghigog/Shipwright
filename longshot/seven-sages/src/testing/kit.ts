@@ -1,10 +1,12 @@
-// What makes the checks quick to reach on a fresh save: every item, the other age, and places to stand.
+// What makes a play test quick on a fresh save: every item, the other age, and places to stand.
 import { after, flags, state } from "longshot/game";
 import items from "longshot/items";
+import log from "longshot/log";
 import player from "longshot/player";
 import { notify } from "longshot/ui";
 import world from "longshot/world";
-import { proof } from "./checks.ts";
+
+const say = (what: string, result: string): void => log.info(`test ${what}: ${result}`);
 
 /** Everything Link can carry, by the names the earlier test mod gave in the game: upgrades smallest first, ammo after its bag. */
 const KIT: readonly (readonly [item: string, count?: number])[] = [
@@ -130,13 +132,13 @@ export async function giveKit(): Promise<void> {
       const r = await Promise.race([items.grant(item, { count, show: false }).catch((e: Error) => e.message), late]);
       if (r !== "given" && r !== "known") waiting.push(`${item} (${r})`);
     }
-    proof("kit", waiting.length === 0 ? "all given" : `not given: ${waiting.join(", ")}`);
+    say("kit", waiting.length === 0 ? "all given" : `not given: ${waiting.join(", ")}`);
     after(1, () => {
       const life = player.state()?.maxLife;
       if (life) player.set({ life });
       const most = flags.has("PlayerStatus.MPMax") ? flags.get("PlayerStatus.MPMax") : 0;
       if (most > 0) flags.set("PlayerStatus.MP", most);
-      notify("You have everything, with full hearts and magic.", { key: "proof", seconds: 5 });
+      notify("You have everything, with full hearts and magic.", { key: "test", seconds: 5 });
     });
   } finally {
     giving = false;
@@ -147,7 +149,7 @@ export async function giveKit(): Promise<void> {
 export async function switchAge(): Promise<void> {
   if (!ready()) return;
   const r = await player.setAge(state().age === "adult" ? "child" : "adult");
-  proof("player.setAge", JSON.stringify(r));
+  say("age", JSON.stringify(r));
 }
 
 let place = 0;
@@ -157,7 +159,7 @@ export async function nextPlace(): Promise<void> {
   if (!ready()) return;
   const to = PLACES[place];
   const r = await world.travel(to);
-  proof("place", `${to} -> ${JSON.stringify(r)}`);
+  say("place", `${to} -> ${JSON.stringify(r)}`);
   if (r.done) place = (place + 1) % PLACES.length;
-  else notify("Not yet. Wait a few seconds and press it again.", { key: "proof", seconds: 5 });
+  else notify("Not yet. Wait a few seconds and press it again.", { key: "test", seconds: 5 });
 }

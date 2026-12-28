@@ -7,7 +7,6 @@ labelled `seven-sages-port`.
 | Folder | What it is |
 | --- | --- |
 | `seven-sages/` | The mod itself, a Longshot script mod in TypeScript |
-| `proof/` | A separate mod for checking untested Longshot features in the game |
 | `clawshot/` | The Seven Sages seed preset for the Clawshot randomizer |
 | `docs/` | What the original's enhancement preset needs in the remake |
 | `tools/bench/` | A small fake game, so the tests run without the game or Longshot |
@@ -18,7 +17,6 @@ No game files, generated seeds or Longshot's own type files belong in this folde
 
 ```sh
 node longshot/tools/bench/run.mjs                      # the mod's tests (Node 22.15 or later)
-node longshot/tools/bench/run.mjs longshot/proof       # the proof mod's
 cd longshot/seven-sages && Longshot.exe mod types      # once, and after each Longshot update: writes types/
 Longshot.exe mod check --types && Longshot.exe mod test   # Longshot's own check, which has the last word
 ```
@@ -27,6 +25,8 @@ Longshot.exe mod check --types && Longshot.exe mod test   # Longshot's own check
 
 - `src/core/`: what every feature shares. Song and warp detection, magic, timers, area effects, names, units.
 - `src/songs/`, `src/items/`, `src/sages/`: one file for each feature, exporting `start()`. `src/main.ts` calls them all.
+- `src/testing/`: the keys and logs for play tests (F3 every item, F4 next place, F12 age). The `test_tools` setting has to be off
+  by default in a release.
 - `test/`: one test file for each feature.
 
 ## Conventions

@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "ghigog/seven-sages"
 name = "Seven Sages"
-version = "0.2.0"
+version = "0.3.0"
 description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
 author = "Ghigog"
 license = "GPL-3.0-or-later"
@@ -30,3 +30,31 @@ label = "Set off a Bombchu"
 default = "Home"
 pad = "b"
 help = "While you target a running Bombchu, this sets it off. The rest of the time the button does what it always does."
+
+[[settings]]
+id = "test_tools"
+type = "toggle"
+label = "Test keys"
+default = true
+help = "For testing the mod: turns on the three keys below, and logs what the bomb and Link's animations do."
+
+[[settings]]
+id = "test_kit"
+type = "keybind"
+label = "Test: give everything"
+default = "F3"
+help = "Gives every item, and fills hearts and magic."
+
+[[settings]]
+id = "test_place"
+type = "keybind"
+label = "Test: go to the next place"
+default = "F4"
+help = "Goes to Hyrule Field, Goron City, Death Mountain Trail and the Graveyard in turn."
+
+[[settings]]
+id = "test_age"
+type = "keybind"
+label = "Test: switch age"
+default = "F12"
+help = "Makes the sage a child or an adult."
