@@ -10,8 +10,7 @@ import { seedSage } from "./seed.ts";
 
 /**
  * The sages' actor files (`ActorInfo.file`), as the game's own Pack/Actor files are named. Not yet seen taken away in a run.
- * `Npc_Goron_DaruniaJr_*` is his son, the rolling Goron, who stays. Two are left for now, because the game cannot be
- * finished without them yet: child Ruto, who holds down switches in Jabu-Jabu, and adult Zelda, who is in the last fight.
+ * `Npc_Goron_DaruniaJr_*` is his son, the rolling Goron, who stays.
  */
 const SAGE_FILES: readonly RegExp[] = [
   /^Npc_Kokiri_Saria_/,
@@ -24,6 +23,13 @@ const SAGE_FILES: readonly RegExp[] = [
   /^Npc_Hylia_Rauru/,
   /^Npc_Hylia_Zelda_Child$/,
 ];
+
+/**
+ * Child Ruto, adult Zelda, and the light of Zelda's magic at the edge of the last field. Only a seed can be finished without
+ * them (`longshot/clawshot/patches/0005`): in the game's own, Ruto holds down switches in Jabu-Jabu and Zelda opens the way
+ * out of the falling castle.
+ */
+const SEED_FILES: readonly RegExp[] = [/^Npc_Zora_Ruto_Child_/, /^Npc_Hylia_Zelda_Adult$/, /^EftLoc_FinalBattleField_ZeldaMagic_/];
 
 /** Sages found but not yet taken away: a scene is playing, or the game has not let go of the actor yet. */
 const waiting = new Map<string, Actor>();
@@ -38,9 +44,10 @@ function settle(): void {
 }
 
 function take(file: string, key: string, actor: Actor): void {
-  if (!SAGE_FILES.some((f) => f.test(file))) return;
+  const inSeedOnly = SEED_FILES.some((f) => f.test(file));
+  if (!inSeedOnly && !SAGE_FILES.some((f) => f.test(file))) return;
   // Always in a Seven Sages seed, which gives their songs and gifts elsewhere. Without one those would be lost, so the player asks.
-  if (seedSage() === null && settings.get("sages_away") !== true) return;
+  if (seedSage() === null && (inSeedOnly || settings.get("sages_away") !== true)) return;
   waiting.set(key, actor);
   settle();
 }

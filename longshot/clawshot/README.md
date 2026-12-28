@@ -124,8 +124,13 @@ It is unit-tested on made-up records only. Wiring it into `plan.py` waits for th
   Malon and Talon are home. The logic starts from the same place. Zelda's Letter comes with the mod's kit
   (`[forced] mod_items`), because the gate to Death Mountain asks for it.
 - The characters themselves are taken away by the mod (`seven-sages/src/sages/absent.ts`).
-- Still there: Ruto in Jabu-Jabu's Belly, who holds down switches, and Zelda in the finale. Nabooru's knight fight keeps
-  its intro, as in the original mod.
+- The finale has no Zelda. The tower's fall leads straight to the last field, so there is no escape. The Master Sword comes
+  back in the dark between the two halves of the fight, Ganon is held down by his own timing, and his end leads to the
+  credits. Zelda's few spoken lines during the fight (`advise12` and its neighbours) come from Ganon's own files and stay.
+- Jabu-Jabu needs no Ruto. The holes open on arrival, the switch for two asks for the player alone, the door that closed
+  when its switch was let go stays open, and Big Octo's fight starts at his door. Two of the dungeon's room files change by
+  one value each.
+- Still there: Nabooru's knight fight keeps its intro, as in the original mod.
 
 Checked against the game's own scripts (all edits fit together) and in unit tests on invented ones. **Not yet played.**
 

@@ -1,3 +1,17 @@
+diff --git a/src/clawshot/formats/rstb.py b/src/clawshot/formats/rstb.py
+index 85f32156..d716dd96 100644
+--- a/src/clawshot/formats/rstb.py
++++ b/src/clawshot/formats/rstb.py
+@@ -156,6 +156,9 @@ OWN_FORMULA: dict[str, tuple[int, int]] = {
+     "Logic/FireTemple_Level_Room_05_Prefab_5b8f.logic.module.ainb": (32, 376),
+     "Logic/FireTemple_Level_Room_11_Prefab_c20f.logic.module.ainb": (32, 376),
+     "Logic/FireTemple_Level_Room_17_Prefab_a4ce.logic.module.ainb": (32, 376),
++    # Two of Jabu-Jabu's room modules (patch/sages_away.ROOMS): one value each, the size stays the game's.
++    "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_e856.logic.module.ainb": (32, 376),
++    "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_ea32.logic.module.ainb": (32, 376),
+     # The always-loaded effect file: 52,401,096 raw -> 52,405,256, rounded + 4136, where every other effect file is
+     # rounded + 264; nothing measured on them predicts the difference (section 51). Measured on this one file, so
+     # it equals the native entry plus the rounded growth (BBender, 2026-11-23).
 diff --git a/src/clawshot/generate/sage_start.py b/src/clawshot/generate/sage_start.py
 index 23de0cc9..da1f8a24 100644
 --- a/src/clawshot/generate/sage_start.py
@@ -124,10 +138,10 @@ index 30450aa5..e40d7a4c 100644
  
 diff --git a/src/clawshot/patch/sages_away.py b/src/clawshot/patch/sages_away.py
 new file mode 100644
-index 00000000..6bc8ccca
+index 00000000..1a7e67dd
 --- /dev/null
 +++ b/src/clawshot/patch/sages_away.py
-@@ -0,0 +1,381 @@
+@@ -0,0 +1,461 @@
 +"""The other sages are out of a Seven Sages world: their scenes, lessons and lines do not play.
 +
 +``sages_away.toml`` names every caller. Edits are made where a caller starts a scene, never inside one, so what comes
@@ -137,9 +151,12 @@ index 00000000..6bc8ccca
 +"""
 +
 +import copy
++import hashlib
++import struct
 +import tomllib
 +from collections.abc import Sequence
 +from dataclasses import dataclass, replace
++from functools import partial
 +from pathlib import Path
 +
 +from clawshot.formats import byml, evfl, zsdic
@@ -153,6 +170,7 @@ index 00000000..6bc8ccca
 +FLOW = "Clawshot_SagesAway"
 +PATH = keys.flow_path(FLOW)
 +PREFIX = "ClawshotAway"
++FADES = ("auto", "black", "none", "dip", "to_black", "to_white")
 +SONGS = frozenset(
 +    {"forest", "fire", "water", "shadow", "shine", "spirit", "impa", "saria_song", "time", "saria_farewell"}
 +)
@@ -202,7 +220,7 @@ index 00000000..6bc8ccca
 +    keep: tuple[str, ...] = ()
 +    flags: tuple[str, ...] = ()
 +    native: tuple[str, ...] = ()
-+    """Actions copied from a scene into the caller itself, in order (a map change among them)."""
++    """Actions copied into the caller itself, in order: ``flow/event``, then any ``Name=value`` that differs."""
 +    fade: str = "auto"
 +    leave: bool = False
 +
@@ -221,7 +239,7 @@ index 00000000..6bc8ccca
 +def load(path: Path = DATA) -> Table:
 +    raw = tomllib.loads(path.read_text(encoding="utf-8"))
 +    cuts = tuple(Cut(**{k: tuple(v) if isinstance(v, list) else v for k, v in row.items()}) for row in raw["cut"])
-+    if len({c.name for c in cuts}) != len(cuts) or any(c.fade not in ("auto", "black", "none") for c in cuts):
++    if len({c.name for c in cuts}) != len(cuts) or any(c.fade not in FADES for c in cuts):
 +        raise PatchError("sages away: a cut has a repeated name or an unknown fade")
 +    return Table(
 +        cuts,
@@ -245,11 +263,13 @@ index 00000000..6bc8ccca
 +
 +
 +def _redirect(chart: evfl.Flowchart, old: int, new: int) -> None:
-+    """Every way into ``old`` leads to ``new`` (or ends the entry, for ``evfl.NONE``)."""
++    """Every way into ``old`` leads to ``new`` (or ends the entry or the fork's branch, for ``evfl.NONE``)."""
 +    found = False
 +    for event in chart.events:
 +        if isinstance(event, evfl.ForkEvent):
-+            if old in event.forks or event.join == old:
++            if old in event.forks and new == evfl.NONE and len(event.forks) > 1:
++                event.forks, found = [branch for branch in event.forks if branch != old], True
++            elif old in event.forks or event.join == old:
 +                raise PatchError(f"sages away: {chart.name}: a fork leads to {chart.events[old].name}")
 +        elif getattr(event, "next", evfl.NONE) == old:
 +            event.next, found = new, True
@@ -298,15 +318,33 @@ index 00000000..6bc8ccca
 +                    return self.add(evfl.ActionEvent(name, ai, op, onward, params))
 +        raise PatchError(f"sages away: no flow binds {actor}")
 +
-+    def copy(self, name: str, flow: str, event: str, onward: int) -> int:
++    def copy(self, name: str, ref: str, onward: int) -> int:
++        where, *changed = ref.split(" ")
++        flow, event = where.split("/")
 +        chart = self.donors[flow].flowchart
 +        source = chart.events[scene_handoff._index(chart, event)]
 +        if not isinstance(source, evfl.ActionEvent):
 +            raise PatchError(f"sages away: {flow}/{event} is not an action: {source!r}")
-+        ai, op = scene_handoff._operation(
-+            self.chart, chart, source.actor, chart.actors[source.actor].actions[source.action]
-+        )
-+        return self.add(evfl.ActionEvent(name, ai, op, onward, copy.deepcopy(source.params)))
++        ai, op = self._bind(chart, source.actor, chart.actors[source.actor].actions[source.action])
++        params = copy.deepcopy(source.params)
++        for key, value in (change.split("=") for change in changed):
++            if key not in params:
++                raise PatchError(f"sages away: {where} has no {key}: {params}")
++            params[key] = type(params[key])(value)
++        return self.add(evfl.ActionEvent(name, ai, op, onward, params))
++
++    def _bind(self, chart: evfl.Flowchart, index: int, operation: str) -> tuple[int, int]:
++        """The caller's own binding of the actor; one bound by a second name (a boss) must be bound there already."""
++        donor = chart.actors[index]
++        if not donor.secondary_name:
++            return scene_handoff._operation(self.chart, chart, index, operation)
++        wanted = (donor.name, donor.secondary_name, donor.argument_name)
++        for own, actor in enumerate(self.chart.actors):
++            if (actor.name, actor.secondary_name, actor.argument_name) == wanted:
++                if operation not in actor.actions:
++                    actor.actions.append(operation)
++                return own, actor.actions.index(operation)
++        raise PatchError(f"sages away: {self.chart.name} does not bind {donor}")
 +
 +    def flag(self, name: str, flag: str, onward: int) -> int:
 +        params = {"GameDataName": flag, "Index": -1, "Value": True}
@@ -343,6 +381,46 @@ index 00000000..6bc8ccca
 +    entry.sub_flow_events = [start + 1]
 +
 +
++@dataclass(frozen=True)
++class Room:
++    """One value in a room's native logic file, replaced by another of the same size."""
++
++    path: str
++    digest: str
++    offset: int
++    before: bytes
++    after: bytes
++    why: str
++
++
++ROOMS = (
++    Room(
++        "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_e856.logic.module.ainb",
++        "6ca4e19f318b369aa2bdb5d705caa6212131020693a8e07c11f09359635e080f",
++        0x2914,
++        struct.pack("<Ihh", 327, 5, 0),
++        struct.pack("<Ihh", 327, 4, 0),
++        "Node 2, the switch for two: IsOnRuto reads the player's area (node 4), not Ruto's (node 5).",
++    ),
++    Room(
++        "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_ea32.logic.module.ainb",
++        "06e6a0b9eeb69fb6f12d96d73a666a68e8ab06b1a6105aee1ac67981abdf7797",
++        0x3310,
++        struct.pack("<I", 1190),
++        struct.pack("<I", 1498),
++        "Node 4: stepping off the switch clears Room07_StepSwitch_ClearSound, not Room7_01_Cleared, so the door stays"
++        " open with nobody left standing on the switch.",
++    ),
++)
++
++
++def _room(room: Room, data: bytes) -> bytes:
++    end = room.offset + len(room.before)
++    if hashlib.sha256(data).hexdigest() != room.digest or data[room.offset : end] != room.before:
++        raise PatchError(f"sages away: changed room logic: {room.path}")
++    return data[: room.offset] + room.after + data[end:]
++
++
 +def build(romfs: str | Path, *, prior_changes: Sequence[FileChanges] = ()) -> scene_handoff.Handoff:
 +    root = Path(romfs)
 +    dictionaries = zsdic.Dictionaries.from_romfs(root)
@@ -367,6 +445,7 @@ index 00000000..6bc8ccca
 +        for name in sorted(names)
 +        if documents[name] != original[name]
 +    }
++    changes |= {room.path: partial(_room, room) for room in ROOMS}
 +    new_settings, new_analyzed = register(table, documents, helper, settings, analyzed)
 +    changes[keys.SETTINGS] = _snapshot(settings, new_settings, table=True)
 +    changes[keys.ANALYZED] = _snapshot(analyzed, new_analyzed, table=True)
@@ -390,12 +469,14 @@ index 00000000..6bc8ccca
 +        if [name for name in played if name in cut.scenes] != list(cut.scenes):
 +            raise PatchError(f"sages away: {cut.flow}/{cut.at} plays {played}, not {cut.scenes}")
 +        opening = analyzed.get(cut.scenes[0], {})
-+        covered = cut.fade == "black" or (cut.fade == "auto" and bool(opening.get("IsExistFadeIn")))
++        covered = cut.fade in ("black", "dip") or (cut.fade == "auto" and bool(opening.get("IsExistFadeIn")))
 +        white = cut.fade == "auto" and bool(opening.get("IsWhiteStartFade"))
 +        write, name = _Writer(chart, original), PREFIX + cut.name
 +        onward = resume
++        if covered and not cut.grants:  # last, so that nothing is seen being moved
++            onward = write.fade(f"{name}Visible", True, white, onward)
 +        for number, ref in reversed(list(enumerate(cut.native))):
-+            onward = write.copy(f"{name}Native{number}", *ref.split("/"), onward)
++            onward = write.copy(f"{name}Native{number}", ref, onward)
 +        for flag in reversed(cut.flags):
 +            onward = write.flag(f"{name}_{flag}", flag, onward)
 +        if cut.grants:
@@ -408,8 +489,8 @@ index 00000000..6bc8ccca
 +            onward = write.action(f"{name}Grant", "EventSystemActor", "EventTransition", params, onward)
 +            _hand_over(helper, cut, original, covered, white)
 +        else:
-+            if covered:
-+                onward = write.fade(f"{name}Visible", True, white, onward)
++            if cut.fade in ("dip", "to_black", "to_white"):
++                onward = write.fade(f"{name}Hidden", False, cut.fade == "to_white", onward)
 +            for number, scene in reversed(list(enumerate(cut.scenes))):
 +                onward = write.flag(f"{name}History{number}", "HavePlayedEvent." + scene, onward)
 +        _redirect(chart, at, onward)
@@ -485,16 +566,29 @@ index 00000000..6bc8ccca
 +            if key in opening:
 +                row[key] = opening[key]
 +        new_analyzed.root.append(row)
++    calls = {(cut.flow, cut.name): {f"{FLOW}_{cut.name}"} for cut in given}
++    for cut in table.cuts:  # a map change copied into the caller is an event of its own too
++        chart = documents[cut.flow].flowchart
++        own = [e for e in chart.events if e.name.startswith(f"{PREFIX}{cut.name}Native")]
++        if moves := {
++            e.params["EventName"] for e in own if chart.actors[e.actor].actions[e.action] == "EventTransition"
++        }:
++            calls.setdefault((cut.flow, cut.name), set()).update(moves)
++    if unknown := set().union(*calls.values()) - {row["__RowId"] for row in new_analyzed.root}:
++        raise PatchError(f"sages away: unregistered events: {sorted(unknown)}")
 +    children: dict[str, set[str]] = {}
 +    for row in new_settings.root:
 +        flow = Path(row.get("FlowchartFileName", "")).stem
-+        starts = [cut for cut in given if cut.flow == flow]
++        starts = [cut for cut in table.cuts if (cut.flow, cut.name) in calls and cut.flow == flow]
 +        if not starts:
 +            continue
 +        chart = documents[flow].flowchart
-+        reached = scene_handoff._entry_reachable(chart, row.get("EntryPointName") or "EntryPoint0")
-+        if own := {f"{FLOW}_{cut.name}" for cut in starts if _start(chart, cut) in reached}:
-+            children[row["__RowId"]] = own
++        entry = row.get("EntryPointName") or "EntryPoint0"
++        if "EntryPointName" not in row and entry not in {point.name for point in chart.entry_points}:
++            continue  # a template for other rows, never played itself
++        reached = scene_handoff._entry_reachable(chart, entry)
++        if own := [calls[cut.flow, cut.name] for cut in starts if _start(chart, cut) in reached]:
++            children[row["__RowId"]] = set().union(*own)
 +    # Then up through every event that lists a changed one as its child.
 +    changed = True
 +    while changed:
@@ -511,10 +605,10 @@ index 00000000..6bc8ccca
 +    return new_settings, new_analyzed
 diff --git a/src/clawshot/patch/sages_away.toml b/src/clawshot/patch/sages_away.toml
 new file mode 100644
-index 00000000..b796e7f8
+index 00000000..4fdaca36
 --- /dev/null
 +++ b/src/clawshot/patch/sages_away.toml
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,513 @@
 +# Seven Sages: the other sages are not in the world, so no scene, lesson or line of theirs plays (sages_away.py).
 +# Event numbers are of build e0f3ccfa; a changed flow is refused, never patched blindly.
 +#
@@ -522,7 +616,9 @@ index 00000000..b796e7f8
 +#             caller's own event after the last one. Everything between is left out. `scenes` are recorded as played.
 +#   keep      effects from inside the scenes that the game still needs, as flow/event
 +#   grants    what the scenes hand over, read from the seed's own flows, in the game's plain item window
-+#   fade      "auto" (as the first scene opens) or "black" (the caller has faded out itself)
++#   fade      "auto" (as the first scene opens), "black" (the caller has faded out itself), "none", "dip" (dark while
++#             things are moved), "to_black" or "to_white" (dark from here on, for what follows)
++#   native    actions copied into the caller, as flow/event and any parameter that differs
 +#   leave     true when a map change follows a grant: the screen goes white again first
 +# [[skip]]    events of a caller that are passed over, because they pose or call a sage or write a step that is done
 +# [[route]]   an event whose way in now leads to another event
@@ -733,6 +829,84 @@ index 00000000..b796e7f8
 +event = "Event159"
 +to = ""
 +
++# --- Jabu-Jabu without Ruto ---
++# Nobody has to be carried: her two switches in room 7 are answered by the player (sages_away.ROOMS), and Big Octo waits
++# behind his own door. The holes open and the quest moves on past the talk that let her be lifted.
++
++[[cut]]
++name = "jabu_meeting"
++flow = "Get_StoneOfWater"
++at = "Event22"
++resume = "Event91"
++scenes = ["Dm_InsideJabu_Jabu_0010"]
++fade = "none"
++native = ["Get_StoneOfWater/Event27", "Get_StoneOfWater/Event9"]
++
++# The door to the stone's room leads straight to what followed once Ruto had been set down by the stone.
++[[cut]]
++name = "jabu_octo"
++flow = "Get_StoneOfWater"
++at = "Event476"
++resume = ""
++scenes = ["Dm_InsideJabu_Jabu_0020"]
++fade = "dip"
++flags = [
++  "HavePlayedEvent.Dm_InsideJabu_Jabu_0030",
++  "HavePlayedEvent.Get_StoneOfWater_RutoGetStone",
++  "Get_StoneOfWater_InRoom06_TogetherwithRuto",
++]
++native = [
++  "Get_StoneOfWater/Event129",
++  "Get_StoneOfWater/Event131",
++  "Get_StoneOfWater/Event41",
++  "Dm_InsideJabu_Jabu_0030/Event42",
++  "Dm_InsideJabu_Jabu_0030/Event228",
++  "Dm_InsideJabu_Jabu_0030/Event61",
++  "Get_StoneOfWater/Event58",
++  "Get_StoneOfWater/Event77",
++  "Dm_InsideJabu_Jabu_0030/Event217",
++  "Dm_SY_BancChange_EscapeDungeon/Event81",
++]
++
++[[route]]
++flow = "Get_StoneOfWater"
++event = "Event156"
++to = "Event140"
++
++[[cut]]
++name = "jabu_boss"
++flow = "Get_StoneOfWater"
++at = "Event285"
++resume = "Event311"
++scenes = ["Dm_InsideJabu_Jabu_BossOut"]
++fade = "dip"
++native = [
++  "Get_StoneOfWater/Event284",
++  "Get_StoneOfWater/Event319",
++  "Get_StoneOfWater/Event469",
++  "Get_StoneOfWater/Event467",
++]
++
++[[cut]]
++name = "jabu_dream"
++flow = "Get_StoneOfWater"
++at = "Event358"
++resume = "Event348"
++scenes = ["Dm_InsideJabu_Jabu_BossOut"]
++fade = "to_black"
++
++[[skip]]
++flow = "Get_StoneOfWater"
++events = ["Event27"]
++
++[[skip]]
++flow = "InsideJabuJabuBelly_Gimmick"
++events = ["Event20", "Event34", "Event35", "Event67"]
++
++[[skip]]
++flow = "InsideJabuJabuBelly_FocusGimmick"
++events = ["Event93", "Event108", "Event123", "Event223", "Event225", "Event235", "Event237"]
++
 +# --- Ruto on the way out of Jabu-Jabu: the warp simply works ---
 +
 +[[cut]]
@@ -837,6 +1011,117 @@ index 00000000..b796e7f8
 +flow = "DoorOfTime"
 +event = "Event37"
 +to = "Event4"
++
++# --- The finale: no Zelda in the crystal, no escape together, nobody at the edge of the last fight ---
++
++[[cut]]                  # the king, in his hall
++name = "ganondorf"
++flow = "Defeat_Ganon"
++at = "Event28"
++resume = "Event166"
++scenes = ["Dm_InsideGanonCastle_BossIn"]
++fade = "black"
++
++[[route]]                # as if that scene was skipped: hearts, magic and the camera as the fight wants them
++flow = "Defeat_Ganon"
++event = "Event375"
++to = "Event29"
++
++[[cut]]                  # The tower falls behind the white: straight to the field, with the escape's quest complete
++name = "escape"
++flow = "Defeat_Ganon"
++at = "Event80"
++resume = ""
++scenes = ["Dm_InsideGanonCastle_0110"]
++fade = "none"
++native = ["EscapeFromCrumblingGanonCastle/Event77", "EscapeFromCrumblingGanonCastle/Event46"]
++
++[[cut]]                  # arriving on the field
++name = "field"
++flow = "Defeat_Ganon"
++at = "Event269"
++resume = "Event51"
++scenes = ["Dm_FinalBattle_0005"]
++fade = "black"
++
++[[cut]]                  # Ganon rises
++name = "ganon"
++flow = "Defeat_Ganon"
++at = "Event34"
++resume = "Event745"
++scenes = ["Dm_FinalBattle_BossIn"]
++fade = "black"
++
++[[route]]
++flow = "Defeat_Ganon"
++event = "Event358"
++to = "Event666"
++
++[[cut]]                  # The Master Sword is simply back in hand. The second Ganon is there before the first one goes.
++name = "master_sword"
++flow = "Defeat_Ganon"
++at = "Event131"
++resume = "Event776"
++scenes = ["Dm_FinalBattle_0010"]
++fade = "black"
++native = [
++    "Defeat_Ganon/Event786 ActorName=Enemy_DungeonBoss_Ganon_SecondHalfBattle",
++    "Dm_FinalBattle_0010/Event62 InstanceName=FinalBattle_0030_Locator",
++    "Dm_FinalBattle_0010/Event254",
++    "Dm_FinalBattle_0010/Event92",   # thunder rests
++    "Dm_FinalBattle_0010/Event137",  # the sword in the ground goes
++    "Dm_FinalBattle_0010/Event173",  # and is in the bag
++    "Dm_FinalBattle_0010/Event260",
++    "Dm_FinalBattle_0010/Event256",
++    "Dm_FinalBattle_0010/Event133",  # sky and wind of the second half
++    "Dm_FinalBattle_0010/Event130",
++    "Dm_FinalBattle_0010/Event263",
++    "Dm_FinalBattle_0010/Event264",  # the first Ganon goes
++    "Defeat_Ganon/Event31",          # facing him
++]
++
++[[cut]]                  # Ganon held down. He must take part in the event: his next phase starts when he comes back from it
++name = "bind"
++flow = "Defeat_Ganon"
++at = "Event384"
++resume = "Event777"
++scenes = ["Dm_FinalBattle_0030"]
++fade = "dip"
++native = [
++    "Dm_FinalBattle_0010/Event62 InstanceName=FinalBattle_0030_Locator",
++    "Dm_FinalBattle_0030/Event50",
++    "Defeat_Ganon/Event158 Frames=30",
++    "Defeat_Ganon/Event714",
++]
++
++[[cut]]                  # the last blow, and the sages sealing him: white, then the credits
++name = "end"
++flow = "Defeat_Ganon"
++at = "Event35"
++resume = "Event139"
++scenes = ["Dm_FinalBattle_BossOut", "Dm_SageRoom_0020", "Dm_SageRoom_0025", "Dm_SageRoom_0027"]
++fade = "to_white"
++native = ["Dm_FinalBattle_BossOut/Event155"]
++
++[[cut]]                  # Zelda's farewell
++name = "farewell"
++flow = "Defeat_Ganon"
++at = "Event47"
++resume = "Event8"
++scenes = ["Dm_Ending_0000"]
++fade = "none"
++
++[[cut]]                  # the last blow in the dream of the fight
++name = "dream_end"
++flow = "DreamBossStage"
++at = "Event554"
++resume = "Event192"
++scenes = ["Dm_FinalBattle_BossOut"]
++fade = "to_black"
++
++[[skip]]                 # calls to Zelda
++flow = "Defeat_Ganon"
++events = ["Event696", "Event732", "Event734"]
 diff --git a/src/clawshot/patch/scene_handoff.py b/src/clawshot/patch/scene_handoff.py
 index b17870db..d120b846 100644
 --- a/src/clawshot/patch/scene_handoff.py
@@ -897,18 +1182,20 @@ index 9583a30c..6fe5c16d 100644
 +        assert search.can_reach("LLR Talons House", "child")
 diff --git a/tests/test_sages_away.py b/tests/test_sages_away.py
 new file mode 100644
-index 00000000..b7706823
+index 00000000..4066e7d4
 --- /dev/null
 +++ b/tests/test_sages_away.py
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,260 @@
 +"""Seven Sages: a sage's scene is stepped over, and what it gave still arrives. Invented flows, no game data."""
 +
 +import copy
++import hashlib
++import struct
 +
 +import pytest
 +from test_scene_handoff import fixture, run, state  # noqa: F401 (the fixture is used by name)
 +
-+from clawshot.formats import evfl
++from clawshot.formats import byml, evfl, rstb
 +from clawshot.patch import keys, sages_away
 +from clawshot.patch import scene_handoff as handoff
 +from clawshot.patch.gamedata import FastStartSetting
@@ -1051,3 +1338,111 @@ index 00000000..b7706823
 +    table = sages_away.load()
 +    given = {cut.name for cut in table.cuts if cut.grants}
 +    assert {"forest", "fire", "water", "shadow", "spirit"} <= given
++
++
++def test_the_finale_has_no_scene_with_zelda_and_no_escape():
++    cuts = {cut.name: cut for cut in sages_away.load().cuts}
++    names = {"ganondorf", "escape", "field", "ganon", "master_sword", "bind", "end", "farewell", "dream_end"}
++    assert names <= cuts.keys()
++    assert any(
++        ref.endswith("ActorName=Enemy_DungeonBoss_Ganon_SecondHalfBattle") for ref in cuts["master_sword"].native
++    )
++
++
++def test_what_is_copied_into_the_caller_runs_in_the_dark_and_in_order(fixture):  # noqa: F811
++    _, original, _ = fixture
++    source = next(e for e in original["NativeScene"].flowchart.events if e.name == "After")
++    key, old = next((k, v) for k, v in source.params.items() if isinstance(v, str))
++    cut = _cut(fade="dip", native=("NativeScene/After", f"NativeScene/After {key}=Changed"))
++    chart = _edit(original, cut)["Caller"]
++    at, names = chart.entry_point("Main").main_event, []
++    while at != evfl.NONE and len(names) < 8:
++        event = chart.events[at]
++        names.append(event.name)
++        at = getattr(event, "next", evfl.NONE)
++    own = [name.removeprefix("ClawshotAwayexample") for name in names if name.startswith("ClawshotAway")]
++    assert own == ["History0", "Hidden", "Native0", "Native1", "Visible"]
++    params = {e.name: e.params for e in chart.events if isinstance(e, evfl.ActionEvent)}
++    assert params["ClawshotAwayexampleNative0"][key] == old and params["ClawshotAwayexampleNative1"][key] == "Changed"
++    with pytest.raises(PatchError, match="has no Missing"):
++        _edit(original, _cut(native=("NativeScene/After Missing=1",)))
++
++
++def test_a_call_to_a_sage_beside_other_things_is_dropped_from_the_fork():
++    def event(name, onward=evfl.NONE):
++        return evfl.ActionEvent(name, 0, 0, onward, {})
++
++    chart = evfl.Flowchart(
++        "Caller",
++        [evfl.Actor("Someone", actions=["EventDoNothing"])],
++        [evfl.ForkEvent("Fork", 3, [1, 2]), event("Zelda"), event("Music"), evfl.JoinEvent("Join", evfl.NONE)],
++        [evfl.EntryPoint("Main", 0, [])],
++    )
++    sages_away._redirect(chart, 1, evfl.NONE)
++    assert chart.events[0].forks == [2]
++    with pytest.raises(PatchError, match="a fork leads to"):
++        sages_away._redirect(chart, 2, evfl.NONE)
++
++
++def _tables(chart, *rows):
++    """The two event tables, with ``rows`` that call ``chart``."""
++    donor = {"__RowId": handoff.DONOR, "FlowchartFileName": "Work/Event/EventFlow/Other.evfc"}
++    called = [{"FlowchartFileName": f"Work/Event/EventFlow/{chart.name}.evfc", **row} for row in rows]
++    settings = byml.Document([donor, *called])
++    return settings, byml.Document(
++        [{"__RowId": name} for name in (handoff.DONOR, "MapChange", *(r["__RowId"] for r in rows))]
++    )
++
++
++def test_a_map_change_copied_into_a_caller_is_listed_and_a_template_row_is_passed_over():
++    chart = evfl.Flowchart(
++        "Caller",
++        [evfl.Actor("EventSystemActor", actions=["EventTransition"])],
++        [evfl.ActionEvent("ClawshotAwayexampleHistory0", 0, 0, 1, {"EventName": "x"})]
++        + [evfl.ActionEvent("ClawshotAwayexampleNative0", 0, 0, evfl.NONE, {"EventName": "MapChange"})],
++        [evfl.EntryPoint("Main", 0, [])],
++    )
++    documents = {"Caller": evfl.EventFlowFile("Caller", flowchart=chart)}
++    table = sages_away.Table((_cut(native=("Scene/Go",)),), (), ())
++    settings, analyzed = _tables(chart, {"__RowId": "Real", "EntryPointName": "Main"}, {"__RowId": "Template_Base"})
++    _, after = sages_away.register(table, documents, evfl.Flowchart(sages_away.FLOW), settings, analyzed)
++    children = {row["__RowId"]: row.get("ChildEventList") for row in after.root}
++    assert children["Real"] == ["MapChange"] and children["Template_Base"] is None
++    analyzed.root = [row for row in analyzed.root if row["__RowId"] != "MapChange"]
++    with pytest.raises(PatchError, match="unregistered"):
++        sages_away.register(table, documents, evfl.Flowchart(sages_away.FLOW), settings, analyzed)
++
++
++def test_nobody_has_to_be_carried_through_jabu_jabu():
++    table = sages_away.load()
++    octo = next(c for c in table.cuts if c.name == "jabu_octo")
++    assert ("Get_StoneOfWater", "Event156", "Event140") in table.routes  # the door no longer asks for Ruto
++    # The octo is made before he is placed, and his fight begins last.
++    order = [octo.native.index(ref) for ref in ("Get_StoneOfWater/Event131", "Get_StoneOfWater/Event41")]
++    assert order == [1, 2] and octo.native.index("Get_StoneOfWater/Event58") > 2
++    assert "HavePlayedEvent.Get_StoneOfWater_RutoGetStone" in octo.flags  # or the lift would start him again
++
++
++def test_a_room_changes_one_value_and_a_changed_room_is_refused():
++    data = b"room" + struct.pack("<Ihh", 327, 5, 0) + b"rest"
++    room = sages_away.Room(
++        "Logic/x.ainb", hashlib.sha256(data).hexdigest(), 4, data[4:12], struct.pack("<Ihh", 327, 4, 0), ""
++    )
++    assert sages_away._room(room, data) == b"room" + struct.pack("<Ihh", 327, 4, 0) + b"rest"
++    with pytest.raises(PatchError):
++        sages_away._room(room, data + b"!")
++    assert all(len(r.before) == len(r.after) and r.path in rstb.OWN_FORMULA for r in sages_away.ROOMS)
++
++
++def test_a_boss_bound_by_a_second_name_is_found_in_the_caller_or_refused():
++    def chart(name, *actions):
++        boss = evfl.Actor("Boss", "Middle", "", list(actions), [], {}, evfl.NONE, 1)
++        return evfl.Flowchart(name, actors=[boss], events=[evfl.ActionEvent("Event0", 0, 0, evfl.NONE, {})])
++
++    donor, caller = chart("Donor", "EventStart"), chart("Caller", "EventWarp")
++    donors = {"Donor": evfl.EventFlowFile("Donor", flowchart=donor)}
++    at = sages_away._Writer(caller, donors).copy("New", "Donor/Event0", evfl.NONE)
++    event = caller.events[at]
++    assert (event.actor, caller.actors[0].actions[event.action]) == (0, "EventStart")
++    with pytest.raises(PatchError):
++        sages_away._Writer(evfl.Flowchart("Empty"), donors).copy("New", "Donor/Event0", evfl.NONE)

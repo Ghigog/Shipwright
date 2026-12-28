@@ -7,7 +7,7 @@ Quotes are from Longshot's types (`types/longshot.d.ts`). Names not confirmed by
 - Built as a despawn, not a hide. `setVisible` leaves the model in place: "a hidden actor is still there, and still hits and can be hit." A hidden sage would still block and still talk.
 - Only in `play`. A scene (`movie`) is never touched, and a sage found in a scene waits for play.
 - The actor files are the game's own (Pack/Actor). Not yet seen taken away in a run.
-- Left for now: child Ruto (Jabu-Jabu's switches) and adult Zelda (the last fight). They go once those parts work without them.
+- Adult Zelda and child Ruto go in a seed only, because only a seed has the finale without Zelda and Jabu-Jabu's switches without Ruto.
 - Always on in a Seven Sages seed. Otherwise off by default (the `sages_away` setting): without a seed, removing them would lose Saria's Song, the Goron's Bracelet and the warp songs. The seed keeps those checks empty of anything needed.
 - Risk: a story event that waits on a removed actor could stall. If a run shows that, switch to `setVisible(false)` for that sage.
 
