@@ -1,5 +1,5 @@
 diff --git a/src/clawshot/formats/rstb.py b/src/clawshot/formats/rstb.py
-index 85f32156..d716dd96 100644
+index 85f3215..d716dd9 100644
 --- a/src/clawshot/formats/rstb.py
 +++ b/src/clawshot/formats/rstb.py
 @@ -156,6 +156,9 @@ OWN_FORMULA: dict[str, tuple[int, int]] = {
@@ -13,7 +13,7 @@ index 85f32156..d716dd96 100644
      # rounded + 264; nothing measured on them predicts the difference (section 51). Measured on this one file, so
      # it equals the native entry plus the rounded growth (BBender, 2026-11-23).
 diff --git a/src/clawshot/generate/sage_start.py b/src/clawshot/generate/sage_start.py
-index 23de0cc9..da1f8a24 100644
+index 23de0cc..da1f8a2 100644
 --- a/src/clawshot/generate/sage_start.py
 +++ b/src/clawshot/generate/sage_start.py
 @@ -12,8 +12,9 @@ them to their home and hands them a kit. :data:`START_ENV` names a JSON file say
@@ -57,7 +57,7 @@ index 23de0cc9..da1f8a24 100644
  
  def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
 diff --git a/src/clawshot/patch/__init__.py b/src/clawshot/patch/__init__.py
-index c01dacfd..837a4059 100644
+index c01dacf..837a405 100644
 --- a/src/clawshot/patch/__init__.py
 +++ b/src/clawshot/patch/__init__.py
 @@ -175,14 +175,18 @@ def make_seed(
@@ -118,8 +118,23 @@ index c01dacfd..837a4059 100644
      # Bonus guards and source-bound selections precede bag guards; unrelated native callers stay unchanged.
      changes += (progressive_bonus.changes(romfs, out, prior_changes=changes),)
      plan, key_changes = keys.changes(romfs, plan, prior_changes=changes)
+diff --git a/src/clawshot/patch/door_stage.py b/src/clawshot/patch/door_stage.py
+index ea4fe49..dce3372 100644
+--- a/src/clawshot/patch/door_stage.py
++++ b/src/clawshot/patch/door_stage.py
+@@ -115,7 +115,9 @@ _SOURCES = {
+     },
+     **{name: _history(name) for name in (_SENDOFF, ESCAPED, COLLECTED, ARRIVED)},
+ }
+-_INITIAL = (ARRIVED,)  # a fast-start initial value may set (the Kaepora skip restores the skipped owl's A)
++# A fast-start initial value may set these: the Kaepora skip restores the skipped owl's A, and a Seven Sages world
++# starts after the send-off (S, sages_away.STATE).
++_INITIAL = (ARRIVED, _SENDOFF)
+ _PREPARED = (*((_EXPRESSION, stone, False) for stone in _STONES.values()), (_BOOL, _SENDOFF, False))
+ # (opcode, name, negated) reads, ANDed left to right.
+ _EXPRESSIONS = {
 diff --git a/src/clawshot/patch/gifts.py b/src/clawshot/patch/gifts.py
-index 30450aa5..e40d7a4c 100644
+index 30450aa..e40d7a4 100644
 --- a/src/clawshot/patch/gifts.py
 +++ b/src/clawshot/patch/gifts.py
 @@ -1669,8 +1669,11 @@ def movable_checks(world: World, rules: Mapping[str, Rule]) -> list[str]:
@@ -138,7 +153,7 @@ index 30450aa5..e40d7a4c 100644
  
 diff --git a/src/clawshot/patch/sages_away.py b/src/clawshot/patch/sages_away.py
 new file mode 100644
-index 00000000..1a7e67dd
+index 0000000..bcf424a
 --- /dev/null
 +++ b/src/clawshot/patch/sages_away.py
 @@ -0,0 +1,461 @@
@@ -468,7 +483,7 @@ index 00000000..1a7e67dd
 +        played = _movies(native, scene_handoff._index(native, cut.at), resume)
 +        if [name for name in played if name in cut.scenes] != list(cut.scenes):
 +            raise PatchError(f"sages away: {cut.flow}/{cut.at} plays {played}, not {cut.scenes}")
-+        opening = analyzed.get(cut.scenes[0], {})
++        opening = analyzed.get(cut.scenes[0], {}) if cut.scenes else {}  # none: only a step is replaced
 +        covered = cut.fade in ("black", "dip") or (cut.fade == "auto" and bool(opening.get("IsExistFadeIn")))
 +        white = cut.fade == "auto" and bool(opening.get("IsWhiteStartFade"))
 +        write, name = _Writer(chart, original), PREFIX + cut.name
@@ -605,10 +620,10 @@ index 00000000..1a7e67dd
 +    return new_settings, new_analyzed
 diff --git a/src/clawshot/patch/sages_away.toml b/src/clawshot/patch/sages_away.toml
 new file mode 100644
-index 00000000..4fdaca36
+index 0000000..3fd283a
 --- /dev/null
 +++ b/src/clawshot/patch/sages_away.toml
-@@ -0,0 +1,513 @@
+@@ -0,0 +1,519 @@
 +# Seven Sages: the other sages are not in the world, so no scene, lesson or line of theirs plays (sages_away.py).
 +# Event numbers are of build e0f3ccfa; a changed flow is refused, never patched blindly.
 +#
@@ -1007,10 +1022,16 @@ index 00000000..4fdaca36
 +flow = "Dm_HrlCastle_0020"
 +events = ["Event121"]
 +
-+[[route]]                # the third stone neither closes the drawbridge nor starts Zelda's escape
++# The last stone neither closes the drawbridge nor starts Zelda's escape. Both count as played from then on: with an early
++# door, patch/door_stage.py starts the escape itself once the stones are done, for as long as it has not been played.
++[[cut]]
++name = "escape_from_castle"
 +flow = "DoorOfTime"
-+event = "Event37"
-+to = "Event4"
++at = "Event37"
++resume = "Event4"
++scenes = []
++flags = ["HavePlayedEvent.HyruleField_DoorOfTime_Escape", "HavePlayedEvent.Dm_MelodyGet_Time"]
++fade = "none"
 +
 +# --- The finale: no Zelda in the crystal, no escape together, nobody at the edge of the last fight ---
 +
@@ -1123,7 +1144,7 @@ index 00000000..4fdaca36
 +flow = "Defeat_Ganon"
 +events = ["Event696", "Event732", "Event734"]
 diff --git a/src/clawshot/patch/scene_handoff.py b/src/clawshot/patch/scene_handoff.py
-index b17870db..d120b846 100644
+index b17870d..d120b84 100644
 --- a/src/clawshot/patch/scene_handoff.py
 +++ b/src/clawshot/patch/scene_handoff.py
 @@ -8,8 +8,8 @@ Callers with either ocarina in stock retain their entire original graph.
@@ -1163,8 +1184,46 @@ index b17870db..d120b846 100644
      root = Path(romfs)
      dictionaries = zsdic.Dictionaries.from_romfs(root)
  
+diff --git a/tests/test_door_stage.py b/tests/test_door_stage.py
+index 985b2de..bc060e2 100644
+--- a/tests/test_door_stage.py
++++ b/tests/test_door_stage.py
+@@ -551,6 +551,24 @@ def test_expressions_keep_a_fast_start_field_arrival(initial):
+     assert byml.same(tree, before)
+ 
+ 
++def test_expressions_keep_a_seven_sages_start():
++    """A sage's world begins after the owl and the send-off, so the clock's gate is open from New Game. Every other
++    value of that start is one this step does not hold to the game's own."""
++    from clawshot.patch import door_stage, sages_away
++
++    tree = synthetic_game_data()
++    for name in (ARRIVED, SENDOFF):
++        _edit("Bool", name, "DefaultValue", True)(tree)
++    before = deepcopy(tree)
++    door_stage.add_expressions(tree)
++    rows = indexed(tree)
++    assert evaluate(rows, key(CLOCK_READY), {name: True for name in (ARRIVED, SENDOFF)}) is True
++    del tree["Data"]["BoolExp"][len(before["Data"]["BoolExp"]) :]
++    assert byml.same(tree, before)
++    checked = {name for name, (kind, _) in door_stage._SOURCES.items() if kind == "Bool"}
++    assert checked & sages_away.STATE.game_data.keys() <= set(door_stage._INITIAL)
++
++
+ def test_expressions_add_only_unsaved_rows():
+     from clawshot.patch import door_stage
+ 
+@@ -593,7 +611,7 @@ STALE_GAME_DATA = {
+         [[byml.U64(12), byml.U64(key("Step_DoorOfTime"))], [byml.U64(2), byml.U64(key("Step05"))]],
+     ),
+     "send-off no longer saved": _edit("Bool", SENDOFF, "SaveFileIndex", byml.I32(-1)),
+-    "send-off initial value changed": _edit("Bool", SENDOFF, "DefaultValue", True),
++    "send-off initial value not a Bool": _edit("Bool", SENDOFF, "DefaultValue", byml.I32(1)),
+     "escape history default changed": _edit("Bool", ESCAPED, "DefaultValue", True),
+     "Door steps reordered": _edit("Enum", "Step_DoorOfTime", "RawValues", [*STEPS[:7], "Step04", "Step03", *STEPS[9:]]),
+     "Field arrival missing": _drop(ARRIVED),
 diff --git a/tests/test_sage_start.py b/tests/test_sage_start.py
-index 9583a30c..6fe5c16d 100644
+index 9583a30..6fe5c16 100644
 --- a/tests/test_sage_start.py
 +++ b/tests/test_sage_start.py
 @@ -84,3 +84,12 @@ def test_bad_starts_are_refused(monkeypatch, tmp_path):
@@ -1182,10 +1241,10 @@ index 9583a30c..6fe5c16d 100644
 +        assert search.can_reach("LLR Talons House", "child")
 diff --git a/tests/test_sages_away.py b/tests/test_sages_away.py
 new file mode 100644
-index 00000000..4066e7d4
+index 0000000..d6a003e
 --- /dev/null
 +++ b/tests/test_sages_away.py
-@@ -0,0 +1,260 @@
+@@ -0,0 +1,284 @@
 +"""Seven Sages: a sage's scene is stepped over, and what it gave still arrives. Invented flows, no game data."""
 +
 +import copy
@@ -1196,7 +1255,7 @@ index 00000000..4066e7d4
 +from test_scene_handoff import fixture, run, state  # noqa: F401 (the fixture is used by name)
 +
 +from clawshot.formats import byml, evfl, rstb
-+from clawshot.patch import keys, sages_away
++from clawshot.patch import door_stage, keys, sages_away
 +from clawshot.patch import scene_handoff as handoff
 +from clawshot.patch.gamedata import FastStartSetting
 +from clawshot.patch.plan import PatchError
@@ -1446,56 +1505,27 @@ index 00000000..4066e7d4
 +    assert (event.actor, caller.actors[0].actions[event.action]) == (0, "EventStart")
 +    with pytest.raises(PatchError):
 +        sages_away._Writer(evfl.Flowchart("Empty"), donors).copy("New", "Donor/Event0", evfl.NONE)
-diff --git a/src/clawshot/patch/door_stage.py b/src/clawshot/patch/door_stage.py
-index ea4fe49..dce3372 100644
---- a/src/clawshot/patch/door_stage.py
-+++ b/src/clawshot/patch/door_stage.py
-@@ -115,7 +115,9 @@ _SOURCES = {
-     },
-     **{name: _history(name) for name in (_SENDOFF, ESCAPED, COLLECTED, ARRIVED)},
- }
--_INITIAL = (ARRIVED,)  # a fast-start initial value may set (the Kaepora skip restores the skipped owl's A)
-+# A fast-start initial value may set these: the Kaepora skip restores the skipped owl's A, and a Seven Sages world
-+# starts after the send-off (S, sages_away.STATE).
-+_INITIAL = (ARRIVED, _SENDOFF)
- _PREPARED = (*((_EXPRESSION, stone, False) for stone in _STONES.values()), (_BOOL, _SENDOFF, False))
- # (opcode, name, negated) reads, ANDed left to right.
- _EXPRESSIONS = {
-diff --git a/tests/test_door_stage.py b/tests/test_door_stage.py
-index 985b2de..bc060e2 100644
---- a/tests/test_door_stage.py
-+++ b/tests/test_door_stage.py
-@@ -551,6 +551,24 @@ def test_expressions_keep_a_fast_start_field_arrival(initial):
-     assert byml.same(tree, before)
- 
- 
-+def test_expressions_keep_a_seven_sages_start():
-+    """A sage's world begins after the owl and the send-off, so the clock's gate is open from New Game. Every other
-+    value of that start is one this step does not hold to the game's own."""
-+    from clawshot.patch import door_stage, sages_away
-+
-+    tree = synthetic_game_data()
-+    for name in (ARRIVED, SENDOFF):
-+        _edit("Bool", name, "DefaultValue", True)(tree)
-+    before = deepcopy(tree)
-+    door_stage.add_expressions(tree)
-+    rows = indexed(tree)
-+    assert evaluate(rows, key(CLOCK_READY), {name: True for name in (ARRIVED, SENDOFF)}) is True
-+    del tree["Data"]["BoolExp"][len(before["Data"]["BoolExp"]) :]
-+    assert byml.same(tree, before)
-+    checked = {name for name, (kind, _) in door_stage._SOURCES.items() if kind == "Bool"}
-+    assert checked & sages_away.STATE.game_data.keys() <= set(door_stage._INITIAL)
 +
 +
- def test_expressions_add_only_unsaved_rows():
-     from clawshot.patch import door_stage
- 
-@@ -593,7 +611,7 @@ STALE_GAME_DATA = {
-         [[byml.U64(12), byml.U64(key("Step_DoorOfTime"))], [byml.U64(2), byml.U64(key("Step05"))]],
-     ),
-     "send-off no longer saved": _edit("Bool", SENDOFF, "SaveFileIndex", byml.I32(-1)),
--    "send-off initial value changed": _edit("Bool", SENDOFF, "DefaultValue", True),
-+    "send-off initial value not a Bool": _edit("Bool", SENDOFF, "DefaultValue", byml.I32(1)),
-     "escape history default changed": _edit("Bool", ESCAPED, "DefaultValue", True),
-     "Door steps reordered": _edit("Enum", "Step_DoorOfTime", "RawValues", [*STEPS[:7], "Step04", "Step03", *STEPS[9:]]),
-     "Field arrival missing": _drop(ARRIVED),
++def test_the_last_stone_marks_the_escape_and_the_moat_as_played():
++    table = sages_away.load()
++    (escape,) = [cut for cut in table.cuts if cut.name == "escape_from_castle"]
++    assert not escape.scenes and set(escape.flags) == {door_stage.ESCAPED, door_stage.COLLECTED}
++
++
++def test_a_step_without_a_scene_is_replaced_by_flags(fixture):  # noqa: F811
++    _, original, _ = fixture
++    current = state()
++    run(
++        _edit(original, _cut(at="Tail", resume="", scenes=(), flags=("Done",)), skips=[("Caller", "Begin")]),
++        {},
++        "Caller",
++        "Main",
++        current,
++    )
++    assert current["Done"] and "Synthetic.CallerTail" not in current
++
++
++def test_the_door_stage_accepts_the_world_after_the_visit():
++    assert door_stage._SENDOFF in sages_away.STATE.game_data and door_stage._SENDOFF in door_stage._INITIAL
++    assert door_stage.ESCAPED not in sages_away.STATE.game_data  # its counter runs only until the escape has played
