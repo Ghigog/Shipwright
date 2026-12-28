@@ -1,0 +1,92 @@
+diff --git a/src/clawshot/patch/chest_size.py b/src/clawshot/patch/chest_size.py
+new file mode 100644
+index 0000000..e478e27
+--- /dev/null
++++ b/src/clawshot/patch/chest_size.py
+@@ -0,0 +1,38 @@
++"""Chest size by contents (ticket 22): a big chest for important items, Heart Containers, Double Defense and bottles;
++a small one for the rest.
++
++A chest's size is its actor name: ``Obj_TBox_A_01`` is small and ``Obj_TBox_A_02`` big (:mod:`clawshot.chest_openings`).
++Its opening event follows that name, and so do the dungeon-item grants (``plan.py`` refuses a small chest for any
++dungeon item but a small key), so a swap changes more than the name. Nothing calls this module yet: until a game
++check confirms the swapped chest opens and counts correctly, Clawshot writes every chest as it always did.
++"""
++
++from collections.abc import Mapping
++
++from clawshot.chest_openings import source_for
++
++SMALL = "Obj_TBox_A_01"
++BIG = "Obj_TBox_A_02"
++SWAPPABLE_SMALL = frozenset({"Obj_TBox_A_01", "Obj_TBox_A_06"})
++"""Small chests with a big twin. The glass chest (Lens of Truth only) and the pedestal keep their kinds."""
++SWAPPABLE_BIG = frozenset({"Obj_TBox_A_02", "Obj_TBox_A_03"})
++
++
++def wants_big(item: str, progression: bool) -> bool:
++    """Always big, whatever the seed holds: important items, Heart Containers, Double Defense, bottles."""
++    return progression or item in ("Heart Container", "Double Defense") or item.startswith("Bottle")
++
++
++def container_for(actor: str, item: str, progression: bool) -> str:
++    """The chest actor that holds ``item``, or ``actor`` itself when its kind has no big or small twin."""
++    if actor not in SWAPPABLE_SMALL | SWAPPABLE_BIG:
++        return actor
++    return BIG if wants_big(item, progression) else SMALL
++
++
++def with_container(placement: Mapping[str, str], item: str, progression: bool) -> dict[str, str | None]:
++    """A copy of one chest's record (made-up fields here: ``actor``) with its actor and opening event for ``item``.
++    The opening event is :func:`clawshot.chest_openings.source_for`, the one the chest's name implies. The input is
++    not changed."""
++    actor = container_for(placement["actor"], item, progression)
++    return {**placement, "actor": actor, "opening": source_for(actor)}
+diff --git a/tests/test_chest_size.py b/tests/test_chest_size.py
+new file mode 100644
+index 0000000..75a650e
+--- /dev/null
++++ b/tests/test_chest_size.py
+@@ -0,0 +1,42 @@
++"""Ticket 22: the chest size follows the contents, and the swap keeps each chest's opening event with its size."""
++
++from clawshot.patch import chest_size
++
++
++def test_important_items_and_the_fixed_extras_always_get_a_big_chest():
++    assert chest_size.container_for("Obj_TBox_A_01", "Hookshot", True) == chest_size.BIG
++    assert chest_size.container_for("Obj_TBox_A_01", "Heart Container", False) == chest_size.BIG
++    assert chest_size.container_for("Obj_TBox_A_01", "Double Defense", False) == chest_size.BIG
++    assert chest_size.container_for("Obj_TBox_A_01", "Bottle with Milk", False) == chest_size.BIG
++
++
++def test_everything_else_gets_a_small_chest_even_from_a_big_one():
++    assert chest_size.container_for("Obj_TBox_A_02", "Rupees (20)", False) == chest_size.SMALL
++    assert chest_size.container_for("Obj_TBox_A_03", "Buy Bombs (10)", False) == chest_size.SMALL
++
++
++def test_a_chest_with_no_twin_keeps_its_kind():
++    # The glass chest opens only with the Lens of Truth, and the pedestal and the Treasure Chest Game chest have no pair.
++    assert chest_size.container_for("Obj_TBox_GlassTruth_A_01", "Hookshot", True) == "Obj_TBox_GlassTruth_A_01"
++    assert chest_size.container_for("Obj_TBox_A_04", "Hookshot", True) == "Obj_TBox_A_04"
++    assert chest_size.container_for("Obj_HrlCity_Shop_TBox_A_02", "Rupees (20)", False) == "Obj_HrlCity_Shop_TBox_A_02"
++
++
++def test_the_edit_moves_the_opening_event_with_the_size_and_leaves_the_input_alone():
++    record = {"actor": "Obj_TBox_A_01", "name": "made-up chest"}
++    big = chest_size.with_container(record, "Hookshot", True)
++    assert big == {"actor": "Obj_TBox_A_02", "name": "made-up chest", "opening": "Dm_SY_Treasurebox"}
++    small = chest_size.with_container({"actor": "Obj_TBox_A_02", "name": "x"}, "Rupees (20)", False)
++    assert small == {"actor": "Obj_TBox_A_01", "name": "x", "opening": "Dm_SY_TreasureboxSmall"}
++    assert record == {"actor": "Obj_TBox_A_01", "name": "made-up chest"}
++
++
++def test_nothing_in_clawshot_calls_the_choice_yet():
++    # Off by default: no stock placement code imports this module, so stock chests are written as before.
++    import pathlib
++
++    import clawshot
++
++    root = pathlib.Path(clawshot.__file__).parent
++    callers = [p for p in root.rglob("*.py") if p.name != "chest_size.py" and "chest_size" in p.read_text(encoding="utf-8")]
++    assert callers == []

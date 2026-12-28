@@ -1,0 +1,75 @@
+# One table per Seven Sages sage: what the seed's logic starts them with. The game side is ../seven-sages/src/sages
+# (sages.ts: age and home, kits.ts: the kit); test_seven_sages.py fails when the two disagree.
+#
+# age, home    as sages.ts has them (home is Longshot's travel name).
+# region       where that arrival is in Clawshot's world. When a place has an outer and an inner part it is the outer one,
+#              so the logic never starts further in than the sage does.
+# kit          Clawshot's own starting items (src/clawshot/starting.py CHOICES). The seed gives them, and counts on them.
+# mod_items    kit items Clawshot cannot start with. The Seven Sages mod gives them; the logic counts on them all the same.
+# uncounted    kit items the mod gives that no seed ever relies on, and why. Having them only makes a seed easier.
+
+[rauru]
+name = "Rauru"
+age = "adult"
+home = "Hyrule Field"
+region = "Hyrule Field"
+kit = ["Megaton Hammer", "Bow", "Light Arrows", "Magic Meter (Single)"]
+mod_items = []
+uncounted = []
+
+[saria]
+name = "Saria"
+age = "child"
+home = "Sacred Forest Meadow"
+region = "SFM Entryway"              # the arrival is the south side, before the wolf's gate
+kit = ["Fairy Ocarina", "Sarias Song", "Magic Meter (Single)"]
+mod_items = []
+uncounted = [
+    { item = "Deku Sticks", reason = "they run out" },
+    { item = "Deku Nuts", reason = "they run out" },
+]
+
+[darunia]
+name = "Darunia"
+age = "child"
+home = "Goron City"
+region = "Goron City"
+kit = ["Bomb Bag", "Goron Bracelet", "Goron Tunic"]
+mod_items = []
+uncounted = [{ item = "Bombchus", reason = "they run out" }]
+
+[ruto]
+name = "Ruto"
+age = "child"
+home = "Zora's Domain"
+region = "Zoras Domain"
+kit = ["Golden Scale", "Iron Boots", "Zora Tunic"]
+mod_items = []
+uncounted = []
+
+[impa]
+name = "Impa"
+age = "adult"
+home = "Graveyard"
+region = "Graveyard"
+kit = ["Hookshot", "Magic Meter (Single)"]
+mod_items = ["Lens of Truth"]
+uncounted = [{ item = "Bunny Hood", reason = "nothing in the logic asks for it outside the mask trades" }]
+
+[nabooru]
+name = "Nabooru"
+age = "adult"
+home = "Gerudo Fortress"
+region = "GF Outside Gate"
+kit = ["Hover Boots", "Mirror Shield"]
+mod_items = ["Gerudo Membership Card"]   # given as a world state by world.ts, not by kits.ts
+uncounted = []
+
+[zelda]
+name = "Zelda"
+age = "child"
+home = "Hyrule Castle"
+region = "Castle Grounds"
+kit = ["Farores Wind", "Nayrus Love", "Dins Fire", "Ocarina of Time", "Zeldas Lullaby", "Magic Meter (Double)"]
+mod_items = []
+uncounted = []
