@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "ghigog/seven-sages"
 name = "Seven Sages"
-version = "0.3.1"
+version = "0.3.2"
 description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
 author = "Ghigog"
 license = "GPL-3.0-or-later"
