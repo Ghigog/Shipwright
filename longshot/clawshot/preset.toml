@@ -4,7 +4,7 @@
 # Forced for every Seven Sages seed: the wrapper always passes these and has no option to change them.
 [forced]
 songs = "anywhere"               # the sages who taught songs are gone (ticket 19)
-exclude_locations = [            # the nine checks no sage can reach; they must only hold junk (ticket 19)
+exclude_locations = [            # the checks nobody is there to give; they must only hold junk (ticket 19)
     "Song from Saria",           # Saria's song (Sacred Forest Meadow)
     "GC Darunias Joy",           # Darunia's gift (Goron City)
     "Sheik in Forest",
@@ -14,7 +14,12 @@ exclude_locations = [            # the nine checks no sage can reach; they must 
     "Sheik at Colossus",
     "Sheik in Ice Cavern",
     "ToT Light Arrows Cutscene",
+    "LW Gift from Saria",        # Saria's goodbye on the bridge
+    "Song from Impa",            # Impa's lesson in the castle courtyard
+    "HF Ocarina of Time Item",   # what Zelda throws from the horse
+    "Song from Ocarina of Time", # and the song that comes with it
 ]
+mod_items = ["Zeldas Letter"]    # Zelda is not there to write it, so every sage starts with it (kits.ts SEED_ITEMS)
 forest = "open"                  # Mido steps aside and the forest exit is open (ticket 60); passed only if Clawshot lists it
 
 # Chosen by the preset; every value here is a Clawshot option that exists in this Clawshot version.
@@ -34,8 +39,8 @@ gerudo_fortress = "fast"                       # FortressCarpenters: Fast (exper
 shuffle_master_sword = true                    # ShuffleMasterSword (experimental; needs the logic below)
 starting_full_wallet = true                    # FullWallets (New Game only, selected wallet)
 
-# Story scenes: every skip Clawshot has, and only those (Dylan, 2026-12-27). Song lessons play whenever Link holds an
-# ocarina; boss intros and the later sage scenes stay. The four switches are experimental in Clawshot.
+# Story scenes: every skip Clawshot has. The other sages' scenes and song lessons go too, in every sage's seed
+# (Dylan, 2026-12-28; patches/0005, no option). Boss intros stay. The four switches are experimental in Clawshot.
 [skips]
 fast_start = ["intro", "saria", "deku_tree", "kaepora"]  # the opening, Saria at the door, the first Deku Tree talk, the owl
 switches = [

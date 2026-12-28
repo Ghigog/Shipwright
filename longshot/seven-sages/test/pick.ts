@@ -35,6 +35,8 @@ export const covered = (game: FakeGame): boolean =>
 /** Picks this sage, by their place in SAGES, when the screen opens. */
 export function pick(game: FakeGame, sage: number): void {
   (game as unknown as Bench).onMount = (screen) => {
-    if (press(screen.element, `sage-${SAGES[sage]}`)) press(screen.element, "begin");
+    // (a seed's own sage is already picked: only Begin is there to press)
+    press(screen.element, `sage-${SAGES[sage]}`);
+    press(screen.element, "begin");
   };
 }

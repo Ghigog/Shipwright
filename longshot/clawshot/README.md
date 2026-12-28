@@ -70,13 +70,13 @@ sage's home that shares the rules but not the search. Both must take exactly the
 
 ## Settings
 
-`preset.toml` holds them; `PRESET.md` has the verdict on each of the 65 original ones. Songs anywhere, the nine
+`preset.toml` holds them; `PRESET.md` has the verdict on each of the 65 original ones. Songs anywhere, the
 excluded checks and the open forest have no override. The one addition to the original choices is Clawshot's `Gift`
-shuffle (gifts and songs): without it songs cannot move and the nine checks keep their vanilla items.
+shuffle (gifts and songs): without it songs cannot move and the excluded checks keep their vanilla items.
 
 Every story skip Clawshot has is on (`[skips]` in `preset.toml`): the opening, Saria at the door, the Deku Tree's talks, the
 owl, Saria's goodbye, Zelda's courtyard and the first sword pull. Clawshot calls most of them experimental. They don't
-change where items are. Song lessons still play when Link holds an ocarina, and boss intros and later sage scenes stay.
+change where items are. Boss intros stay. The other sages' scenes and song lessons go with `patches/0005`.
 
 ## The patch
 
@@ -112,6 +112,27 @@ its actor name (`Obj_TBox_A_01` small, `Obj_TBox_A_02` big, `clawshot/chest_open
 the dungeon-item grant follow that name (`source_for`; `plan.py` refuses a small chest for any dungeon item but a small
 key). So a swap is more than the name, and whether the swapped chest opens and counts correctly needs the game files.
 It is unit-tested on made-up records only. Wiring it into `plan.py` waits for that check.
+
+`patches/0005-sages-away.patch` takes the other sages out of a sage's seed (the seed's sage is one of them). It has no option:
+
+- `clawshot/patch/sages_away.toml` lists each place a story script starts a sage's scene. The scene is stepped over there,
+  never cut short from inside, so the story steps around it stay the game's own. What it gave (a medallion, a stone, the
+  Light Arrows spot's item) arrives in the plain item window. A script that differs from the table is refused.
+- Song lessons never play and give nothing. The logic holds only junk there (`exclude_locations` in `preset.toml`).
+- Nobody answers Saria's Song.
+- The world starts as if child Link had met Zelda: no courtyard, no send-off, and the third stone doesn't start her escape.
+  Malon and Talon are home. The logic starts from the same place. Zelda's Letter comes with the mod's kit
+  (`[forced] mod_items`), because the gate to Death Mountain asks for it.
+- The characters themselves are taken away by the mod (`seven-sages/src/sages/absent.ts`).
+- The finale has no Zelda. The tower's fall leads straight to the last field, so there is no escape. The Master Sword comes
+  back in the dark between the two halves of the fight, Ganon is held down by his own timing, and his end leads to the
+  credits. Zelda's few spoken lines during the fight (`advise12` and its neighbours) come from Ganon's own files and stay.
+- Jabu-Jabu needs no Ruto. The holes open on arrival, the switch for two asks for the player alone, the door that closed
+  when its switch was let go stays open, and Big Octo's fight starts at his door. Two of the dungeon's room files change by
+  one value each.
+- Still there: Nabooru's knight fight keeps its intro, as in the original mod.
+
+Checked against the game's own scripts (all edits fit together) and in unit tests on invented ones. **Not yet played.**
 
 ## Known limits
 
