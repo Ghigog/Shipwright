@@ -43,7 +43,7 @@ Count: matched 13, partial 3, missing 43, not needed 6.
 | `GregHint` | 1 | missing | - | NPC hint toggle; Clawshot has none |
 | `HBAHint` | 1 | missing | - | NPC hint toggle; Clawshot has none |
 | `IncludeTycoonWallet` | 1 | missing | - | not in Clawshot (ticket 18) |
-| `Keysanity` | 2 | matched | `--dungeon-items own_dungeon` (default) | Own Dungeon is the default; `anywhere` is a different setting |
+| `Keysanity` | 2 | matched | `--dungeon-items own_dungeon` (default) | Own Dungeon is the default; `anywhere` is a different setting. While `[start_keys]` is on, six dungeons' keys are held from the start instead |
 | `LinksPocket` | 3 | missing | - | no Clawshot option |
 | `GbkRewardCount` | 7 | missing | - | Ganon's boss key reward count; Clawshot has no such setting (ticket 18) |
 | `MalonHint` | 1 | missing | - | NPC hint toggle; Clawshot has none |

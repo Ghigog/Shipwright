@@ -1,0 +1,190 @@
+A new save can start with a temple's small keys, one for each of its locks (Seven Sages).
+
+Saria's Song lets any sage climb any wall, so a lock can be reached before the ones the logic opens first. A key spent
+there would be missing where it counts on one. With a key for every lock in hand, no order can do harm. The start file
+of 0004 names the dungeons ("start_keys"); without that entry nothing changes. Made on top of 0001 to 0004.
+
+diff --git a/src/clawshot/generate/sage_start.py b/src/clawshot/generate/sage_start.py
+index 23de0cc..5aaaadb 100644
+--- a/src/clawshot/generate/sage_start.py
++++ b/src/clawshot/generate/sage_start.py
+@@ -46,12 +46,19 @@ class SageStart:
+     age: str
+     region: str
+     mod_items: tuple[str, ...] = ()
++    start_keys: tuple[tuple[str, int], ...] = ()
++    """(dungeon, how many of its small keys a new save starts with): one for each of its locks, so that no order of
++    opening them can leave the player without a key. The chests that held them hold junk."""
+ 
+     @property
+     def marker(self) -> str:
+         """The save flag a seed adds to the game's own list: that it exists says whose seed this is."""
+         return MARKER_PREFIX + self.sage
+ 
++    @property
++    def keys(self) -> tuple[str, ...]:
++        return tuple(f"Small Key ({dungeon})" for dungeon, count in self.start_keys for _ in range(count))
++
+ 
+ def load() -> SageStart | None:
+     path = os.environ.get(START_ENV)
+@@ -59,11 +66,14 @@ def load() -> SageStart | None:
+         return None
+     with open(path, encoding="utf-8") as f:
+         data = json.load(f)
+-    start = SageStart(data["sage"], data["age"], data["region"], tuple(data.get("mod_items", ())))
++    start = SageStart(data["sage"], data["age"], data["region"], tuple(data.get("mod_items", ())),
++                      tuple(data.get("start_keys", {}).items()))
+     if start.age not in AGES:
+         raise FillError(f"sage start: age {start.age!r} is not one of {AGES}")
+     if unfit := sorted(item for item in start.mod_items if item in FAMILY_BY_ITEM or item in starting.CHOICES):
+         raise FillError(f"sage start: {unfit} are Clawshot's own starting items; pass them as those")
++    if unfit := sorted(dungeon for dungeon, count in start.start_keys if count < 1):
++        raise FillError(f"sage start: {unfit} need at least one small key to start with")
+     return start
+ 
+ 
+@@ -75,7 +85,7 @@ def prepare_spec(spec: Mapping[str, Any]) -> Mapping[str, Any]:
+     names = {region["name"] for region in spec["regions"]}
+     if missing := sorted({start.region, SONG_REGION, *SPAWNS.values()} - names):
+         raise FillError(f"sage start: this world has no region {missing}")
+-    if missing := sorted(set(start.mod_items) - spec["items"].keys()):
++    if missing := sorted({*start.mod_items, *start.keys} - spec["items"].keys()):
+         raise FillError(f"sage start: this world has no item {missing}")
+     settings = dict(spec["settings"])
+     event = settings["age_pull_event"]
+@@ -120,7 +130,7 @@ def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
+ 
+ def held() -> tuple[str, ...]:
+     start = load()
+-    return start.mod_items if start else ()
++    return (*start.mod_items, *start.keys) if start else ()
+ 
+ 
+ def spare_copies(settings: Settings) -> frozenset[str]:
+@@ -146,5 +156,6 @@ def spoiler() -> dict[str, Any]:
+             "region": start.region,
+             "given_by_the_mod": list(start.mod_items),
+             "seed_marker": start.marker,
++            **({"start_keys": dict(start.start_keys)} if start.start_keys else {}),
+         }
+     }
+diff --git a/src/clawshot/patch/__init__.py b/src/clawshot/patch/__init__.py
+index c01dacf..560eed6 100644
+--- a/src/clawshot/patch/__init__.py
++++ b/src/clawshot/patch/__init__.py
+@@ -181,6 +181,7 @@ def make_seed(
+         *gamedata.load_always(),
+         *gamedata.select(fast_settings, names),
+         *start_items.initial_values(settings),
++        *start_items.key_values(),
+         *trials.initial_values(seed, settings.trials_count),
+     ]
+     _, world = prepare(spec, settings, seed=seed)
+diff --git a/src/clawshot/patch/start_items.py b/src/clawshot/patch/start_items.py
+index 8056f5d..a7d1814 100644
+--- a/src/clawshot/patch/start_items.py
++++ b/src/clawshot/patch/start_items.py
+@@ -330,6 +330,33 @@ def initial_values(settings) -> list[gamedata.FastStartSetting]:
+     ]
+ 
+ 
++def key_values() -> list[gamedata.FastStartSetting]:
++    """The small keys a Seven Sages save starts with (:mod:`clawshot.generate.sage_start`), in the save's own three
++    fields for each dungeon: held, found in all, and found once."""
++    from clawshot.generate import sage_start
++    from clawshot.patch.key_targets import DUNGEON_TARGETS
++
++    start = sage_start.load()
++    if start is None or not start.start_keys:
++        return []
++    values: dict[str, bool | int | str] = {}
++    for dungeon, count in start.start_keys:
++        fields = f"DungeonInfo.{DUNGEON_TARGETS[dungeon].id}."
++        values |= {fields + "SmallKeyNum": count, fields + "SmallKeyTotalNum": count, fields + "IsGetSmallKeyOnce": True}
++    return [
++        gamedata.FastStartSetting(
++            name="starting_small_keys",
++            default=False,
++            skips="No story or lesson",
++            state="Selected dungeons' small keys, held from New Game",
++            source="Seven Sages, longshot/clawshot/README.md",
++            logic=None,
++            game_data=values,
++            flow_edits=(),
++        )
++    ]
++
++
+ def storms_lesson(data: bytes) -> bytes:
+     """A prelearned song is not the Windmill's completed teaching encounter."""
+     document = evfl.read(data)
+diff --git a/tests/test_start_keys.py b/tests/test_start_keys.py
+new file mode 100644
+index 0000000..8743a56
+--- /dev/null
++++ b/tests/test_start_keys.py
+@@ -0,0 +1,63 @@
++"""A Seven Sages save may start with a dungeon's small keys: held in the logic, gone from the world, set in the save."""
++
++import json
++
++import pytest
++
++from clawshot.formats._byml_common import U32
++from clawshot.generate import FillError, Settings, generate, prepare, sage_start, spoiler
++from clawshot.patch import gamedata, start_items
++from clawshot.save import murmur3_32
++from clawshot.world.load import load_spec
++
++SETTINGS = Settings(shuffle=("Chest",), door_of_time="open", logic={"free_time_travel": True})
++KEY = "Small Key (Forest Temple)"
++FIELDS = {"SmallKeyNum": 5, "SmallKeyTotalNum": 5, "IsGetSmallKeyOnce": True}
++
++
++def _start(monkeypatch, tmp_path, **start):
++    path = tmp_path / "start.json"
++    start = {"sage": "test", "age": "child", "region": "Zoras Domain", **start}
++    path.write_text(json.dumps(start), encoding="utf-8")
++    monkeypatch.setenv(sage_start.START_ENV, str(path))
++
++
++def test_without_keys_nothing_changes(monkeypatch, tmp_path):
++    monkeypatch.delenv(sage_start.START_ENV, raising=False)
++    assert start_items.key_values() == []
++    _start(monkeypatch, tmp_path)
++    assert start_items.key_values() == [] and sage_start.held() == ()
++    assert "start_keys" not in sage_start.spoiler()["sage_start"]
++
++
++def test_the_keys_are_held_and_their_chests_hold_something_else(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path, start_keys={"Forest Temple": 5})
++    seed = generate(load_spec(), 1, SETTINGS)
++    assert seed.world.start_items.count(KEY) == 5
++    placed = [seed.placements[name] for name in seed.shuffled]
++    assert KEY not in placed
++    assert placed.count("Small Key (Fire Temple)") == 8, "another dungeon's keys stay in the world"
++    assert spoiler(seed)["sage_start"]["start_keys"] == {"Forest Temple": 5}
++
++
++def test_a_new_save_has_the_keys(monkeypatch, tmp_path):
++    _start(monkeypatch, tmp_path, start_keys={"Forest Temple": 5})
++    names = {f"DungeonInfo.ForestTemple.{field}": value for field, value in FIELDS.items()}
++    (setting,) = start_items.key_values()
++    assert setting.game_data == names
++    rows = {"Bool": [], "Int": []}
++    for name, value in names.items():
++        kind = "Bool" if value is True else "Int"
++        rows[kind].append({"Hash": U32(murmur3_32(name.encode())), "ResetTypeValue": 8,
++                           "DefaultValue": False if value is True else 0})
++    tree = {"Data": rows}
++    gamedata.apply_game_data(tree, gamedata.plan_game_data(tree, [setting]))
++    assert [row["DefaultValue"] for row in rows["Int"]] == [5, 5]
++    assert rows["Bool"][0]["DefaultValue"] is True
++
++
++def test_bad_keys_are_refused(monkeypatch, tmp_path):
++    for bad in ({"Forest Temple": 0}, {"Deku Tree": 1}, {"Nowhere": 1}):
++        _start(monkeypatch, tmp_path, start_keys=bad)
++        with pytest.raises(FillError, match="sage start"):
++            prepare(load_spec(), SETTINGS)

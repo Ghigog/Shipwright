@@ -87,9 +87,21 @@ def patched_copy(clawshot: Path):
         yield copy
 
 
-def sage_start(sage_key: str, sage: dict) -> dict:
-    """What patches/0004 reads: whose seed it is, and where, when and with what beyond ``kit`` the sage begins."""
-    return {"sage": sage_key, "age": sage["age"], "region": sage["region"], "mod_items": list(sage["mod_items"])}
+def start_keys(preset: dict) -> dict[str, int]:
+    """Dungeon -> the small keys a new save starts with; empty when the preset's switch is off."""
+    keys = preset["start_keys"]
+    return dict(keys["locks"]) if keys["enabled"] else {}
+
+
+def sage_start(sage_key: str, sage: dict, preset: dict) -> dict:
+    """What patches/0004 and 0006 read: whose seed it is, and where, when and with what beyond ``kit`` the sage begins."""
+    return {
+        "sage": sage_key,
+        "age": sage["age"],
+        "region": sage["region"],
+        "mod_items": list(sage["mod_items"]),
+        "start_keys": start_keys(preset),
+    }
 
 
 def probe_forest_open(clawshot: Path | None) -> bool | None:
@@ -190,6 +202,7 @@ def build_args(
         "seed": seed,
         "chest_first": chest_first(),
         "kit_from_seed": kit,
+        "start_keys": start_keys(preset),
         "kit_from_mod": list(sage["mod_items"]),
         "kit_not_counted": [dict(item) for item in sage["uncounted"]],
     }
@@ -202,6 +215,9 @@ def print_kit(report: dict, stream=None) -> None:
     print(f"kit the seed gives: {', '.join(report['kit_from_seed']) or 'none'}", file=stream)
     if report["kit_from_mod"]:
         print(f"kit the Seven Sages mod gives: {', '.join(report['kit_from_mod'])}", file=stream)
+    if report["start_keys"]:
+        keys = ", ".join(f"{dungeon} {count}" for dungeon, count in report["start_keys"].items())
+        print(f"small keys from the start: {keys}", file=stream)
     for item in report["kit_not_counted"]:
         print(f"never relied on: {item['item']} ({item['reason']})", file=stream)
 
@@ -300,7 +316,7 @@ def _run(args: argparse.Namespace, clawshot: Path | None, romfs: Path | None, ou
 
     # In the temporary copy, so it goes when the run is over.
     start = clawshot / "sage_start.json"
-    start.write_text(json.dumps(sage_start(args.sage, load_sages()[args.sage])), encoding="utf-8")
+    start.write_text(json.dumps(sage_start(args.sage, load_sages()[args.sage], load_preset())), encoding="utf-8")
     done = subprocess.run(command, cwd=clawshot, env=_env(clawshot, start), check=False)
     if done.returncode != 0:
         print(f"error: Clawshot exited with {done.returncode}; no sage report written", file=sys.stderr)

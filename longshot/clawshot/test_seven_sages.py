@@ -341,6 +341,8 @@ def test_a_logic_only_seed_generates_with_junk_at_the_nine_checks(sage, tmp_path
     assert start["seed_marker"] == f"SevenSages.Seed.{sage}"
     once = {"Lens of Truth", "Megaton Hammer", "Hover Boots", "Iron Boots", "Goron Tunic", "Zora Tunic", "Mirror Shield"}
     assert not once & {*table["kit"], *table["mod_items"]} & set(placements.values())
+    keys = {f"Small Key ({dungeon})" for dungeon in ss.start_keys(ss.load_preset())}
+    assert {name for name, item in placements.items() if item in keys} <= {"Shadow Temple Freestanding Key"}
     junk = r"(Rupees? \(\d+\)|Arrows \(\d+\)|Bombs \(\d+\)|Deku (Nuts|Sticks?) \(\d+\)|Recovery Heart"
     junk += r"|Deku Seeds \(\d+\)|Scrub Business Seed|Magic Jar)"
     held = {name: placements.get(name) for name in NINE}
@@ -367,7 +369,8 @@ except replay.ReplayError as e:
 def test_the_replay_refuses_a_seed_made_for_a_child_at_links_house(copy, tmp_path):
     """The seeds as they were before ticket 20: Rauru, an adult in the field, could not finish them."""
     start = tmp_path / "start.json"
-    start.write_text(json.dumps(ss.sage_start("rauru", ss.load_sages()["rauru"])), encoding="utf-8")
+    preset = {**ss.load_preset(), "start_keys": {"enabled": False}}
+    start.write_text(json.dumps(ss.sage_start("rauru", ss.load_sages()["rauru"], preset)), encoding="utf-8")
     command = [*ss._base_command(copy)[:-2], "-c", REPLAY_CHECK, str(HERE), *_args("rauru", "1")]
     done = subprocess.run(command, cwd=copy, env=ss._env(copy, start), capture_output=True, text=True, check=False)
     assert done.stdout.startswith("refused:"), done.stdout + done.stderr[-2000:]
@@ -392,3 +395,35 @@ def test_every_story_skip_clawshot_has_is_on(copy):
         starts = set(tomllib.load(f)["setting"])
     # Mido and the forest exit are what --forest open does.
     assert {*ss.load_preset()["skips"]["fast_start"], "mido", "forest_exit"} == starts
+
+
+def test_one_switch_turns_the_starting_keys_off():
+    preset, sage = ss.load_preset(), ss.load_sages()["saria"]
+    locks = preset["start_keys"]["locks"]
+    for enabled, keys in ((True, locks), (False, {})):
+        chosen = {**preset, "start_keys": {"enabled": enabled, "locks": locks}}
+        assert ss.sage_start("saria", sage, chosen)["start_keys"] == keys
+        assert ss.build_args("saria", "1", Path("out"), None, preset=chosen)[1]["start_keys"] == keys
+
+
+KEY_COUNT = """
+import collections, json
+from clawshot.generate import Settings, prepare
+from clawshot.generate.fill import shuffled_locations
+from clawshot.world.load import load_spec
+settings = Settings(shuffle=("Chest",), door_of_time="open", logic={"free_time_travel": True})
+_, world = prepare(load_spec(), settings)
+names = [*shuffled_locations(world, settings), "Shadow Temple Freestanding Key"]
+print(json.dumps(collections.Counter(world.locations[name].vanilla for name in names)))
+"""
+
+
+@needs_clone
+def test_the_starting_keys_are_all_a_dungeon_has(copy):
+    """Clawshot's count of each dungeon's own keys, which its notes find equal to the locks."""
+    command = [*ss._base_command(copy)[:-2], "-c", KEY_COUNT]
+    done = subprocess.run(command, cwd=copy, env=ss._env(copy), capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    counts = json.loads(done.stdout)
+    locks = ss.load_preset()["start_keys"]["locks"]
+    assert locks == {dungeon: counts[f"Small Key ({dungeon})"] for dungeon in locks}

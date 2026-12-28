@@ -78,6 +78,12 @@ Every story skip Clawshot has is on (`[skips]` in `preset.toml`): the opening, S
 owl, Saria's goodbye, Zelda's courtyard and the first sword pull. Clawshot calls most of them experimental. They don't
 change where items are. Song lessons still play when Link holds an ocarina, and boss intros and later sage scenes stay.
 
+A new save starts with every small key of the Forest, Fire, Water, Shadow and Spirit Temples and the Gerudo Training
+Ground, one for each lock (`[start_keys]` in `preset.toml`, `patches/0006-start-keys.patch`). With Saria's Song a lock can
+be reached by climbing before the ones the logic opens first, and a key spent there could be the one a seed needs
+elsewhere. The chests those keys were in hold junk; boss keys stay hidden. Set `enabled = false` to put the keys back,
+which is only safe if nobody can climb inside those places. It needs a new game, and is untried in the real game.
+
 ## The patch
 
 `patches/0001-seven-sages-exclusions.patch` changes nothing unless checks are excluded:

@@ -45,6 +45,20 @@ switches = [
     "first-master-sword-pull",   # the first pull, Rauru and the first Sheik meeting; the gifts stay
 ]
 
+# Small keys in hand from the start (patches/0006), one for each lock. With Saria's Song a lock can be reached by climbing
+# before the ones the logic opens first, and a key spent there could be the one a seed needs elsewhere. `enabled` is the
+# one switch: false puts the keys back in their own temples' chests, which is only safe if nobody climbs inside them.
+[start_keys]
+enabled = true
+
+[start_keys.locks]
+"Forest Temple" = 5
+"Fire Temple" = 8
+"Water Temple" = 4
+"Shadow Temple" = 5              # its key on the floor stays there, as a spare
+"Spirit Temple" = 5
+"Gerudo Training Ground" = 9
+
 # Logic overrides the options above need; Clawshot's own refusal explains each one.
 [logic]
 free_time_travel = true                        # required by shuffle_master_sword
