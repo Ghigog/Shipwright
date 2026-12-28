@@ -1446,3 +1446,56 @@ index 00000000..4066e7d4
 +    assert (event.actor, caller.actors[0].actions[event.action]) == (0, "EventStart")
 +    with pytest.raises(PatchError):
 +        sages_away._Writer(evfl.Flowchart("Empty"), donors).copy("New", "Donor/Event0", evfl.NONE)
+diff --git a/src/clawshot/patch/door_stage.py b/src/clawshot/patch/door_stage.py
+index ea4fe49..dce3372 100644
+--- a/src/clawshot/patch/door_stage.py
++++ b/src/clawshot/patch/door_stage.py
+@@ -115,7 +115,9 @@ _SOURCES = {
+     },
+     **{name: _history(name) for name in (_SENDOFF, ESCAPED, COLLECTED, ARRIVED)},
+ }
+-_INITIAL = (ARRIVED,)  # a fast-start initial value may set (the Kaepora skip restores the skipped owl's A)
++# A fast-start initial value may set these: the Kaepora skip restores the skipped owl's A, and a Seven Sages world
++# starts after the send-off (S, sages_away.STATE).
++_INITIAL = (ARRIVED, _SENDOFF)
+ _PREPARED = (*((_EXPRESSION, stone, False) for stone in _STONES.values()), (_BOOL, _SENDOFF, False))
+ # (opcode, name, negated) reads, ANDed left to right.
+ _EXPRESSIONS = {
+diff --git a/tests/test_door_stage.py b/tests/test_door_stage.py
+index 985b2de..bc060e2 100644
+--- a/tests/test_door_stage.py
++++ b/tests/test_door_stage.py
+@@ -551,6 +551,24 @@ def test_expressions_keep_a_fast_start_field_arrival(initial):
+     assert byml.same(tree, before)
+ 
+ 
++def test_expressions_keep_a_seven_sages_start():
++    """A sage's world begins after the owl and the send-off, so the clock's gate is open from New Game. Every other
++    value of that start is one this step does not hold to the game's own."""
++    from clawshot.patch import door_stage, sages_away
++
++    tree = synthetic_game_data()
++    for name in (ARRIVED, SENDOFF):
++        _edit("Bool", name, "DefaultValue", True)(tree)
++    before = deepcopy(tree)
++    door_stage.add_expressions(tree)
++    rows = indexed(tree)
++    assert evaluate(rows, key(CLOCK_READY), {name: True for name in (ARRIVED, SENDOFF)}) is True
++    del tree["Data"]["BoolExp"][len(before["Data"]["BoolExp"]) :]
++    assert byml.same(tree, before)
++    checked = {name for name, (kind, _) in door_stage._SOURCES.items() if kind == "Bool"}
++    assert checked & sages_away.STATE.game_data.keys() <= set(door_stage._INITIAL)
++
++
+ def test_expressions_add_only_unsaved_rows():
+     from clawshot.patch import door_stage
+ 
+@@ -593,7 +611,7 @@ STALE_GAME_DATA = {
+         [[byml.U64(12), byml.U64(key("Step_DoorOfTime"))], [byml.U64(2), byml.U64(key("Step05"))]],
+     ),
+     "send-off no longer saved": _edit("Bool", SENDOFF, "SaveFileIndex", byml.I32(-1)),
+-    "send-off initial value changed": _edit("Bool", SENDOFF, "DefaultValue", True),
++    "send-off initial value not a Bool": _edit("Bool", SENDOFF, "DefaultValue", byml.I32(1)),
+     "escape history default changed": _edit("Bool", ESCAPED, "DefaultValue", True),
+     "Door steps reordered": _edit("Enum", "Step_DoorOfTime", "RawValues", [*STEPS[:7], "Step04", "Step03", *STEPS[9:]]),
+     "Field arrival missing": _drop(ARRIVED),
