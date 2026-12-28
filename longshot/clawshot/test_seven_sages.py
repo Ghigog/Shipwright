@@ -17,7 +17,7 @@ import pytest
 import seven_sages as ss
 
 HERE = Path(__file__).resolve().parent
-NINE = [
+NOBODY = [
     "Song from Saria",
     "GC Darunias Joy",
     "Sheik in Forest",
@@ -27,6 +27,10 @@ NINE = [
     "Sheik at Colossus",
     "Sheik in Ice Cavern",
     "ToT Light Arrows Cutscene",
+    "LW Gift from Saria",
+    "Song from Impa",
+    "HF Ocarina of Time Item",
+    "Song from Ocarina of Time",
 ]
 SAGES = ["rauru", "saria", "darunia", "ruto", "impa", "nabooru", "zelda"]
 CLONE = os.environ.get("CLAWSHOT_DIR") or os.environ.get("CLAWSHOT_CLONE")
@@ -59,7 +63,7 @@ def _value_after(args: list[str], flag: str) -> list[str]:
 def test_forced_options_are_always_passed(sage):
     args = _args(sage)
     assert _value_after(args, "--songs") == ["anywhere"]
-    assert _value_after(args, "--exclude-locations") == NINE
+    assert _value_after(args, "--exclude-locations") == NOBODY
     assert _value_after(args, "--forest") == ["open"]
 
 
@@ -74,7 +78,7 @@ def test_nothing_undoes_the_forced_options():
         assert _value_after(args, "--skip") == ["intro", "saria", "deku_tree", "kaepora"]
         assert "--songs" in args and args[args.index("--songs") + 1] != "song"
         assert _value_after(args, "--forest") != ["closed"]
-        assert all(name in _value_after(args, "--exclude-locations") for name in NINE)
+        assert all(name in _value_after(args, "--exclude-locations") for name in NOBODY)
 
 
 def test_the_wrapper_has_no_way_to_turn_a_forced_option_off():
@@ -92,7 +96,7 @@ def test_unknown_sage_is_refused():
 def test_the_whole_kit_is_reported():
     args, report = ss.build_args("impa", "abc", Path("out-test"), None)
     assert _value_after(args, "--starting-items") == ["Hookshot", "Magic Meter (Single)"] == report["kit_from_seed"]
-    assert report["kit_from_mod"] == ["Lens of Truth"]
+    assert report["kit_from_mod"] == ["Lens of Truth", "Zeldas Letter"]
     assert [item["item"] for item in report["kit_not_counted"]] == ["Bunny Hood"]
 
 
@@ -166,6 +170,13 @@ def test_the_seed_and_the_game_give_the_same_kit():
         assert seed == given, key
 
 
+def test_the_game_gives_every_seeds_sage_what_the_logic_holds_for_all():
+    text = (GAME / "kits.ts").read_text(encoding="utf-8")
+    listed = text[text.index("export const SEED_ITEMS") :].split("];")[0]
+    names = {"Item_ZeldaLetter": "Zeldas Letter"}
+    assert [names[item] for item in re.findall(r'item: "(\w+)"', listed)] == ss.load_preset()["forced"]["mod_items"]
+
+
 def test_the_seed_and_the_game_agree_on_age_and_home():
     for key, game in _game_sages().items():
         sage = ss.load_sages()[key]
@@ -213,7 +224,7 @@ def test_running_without_romfs_fails_clearly(tmp_path, monkeypatch, capsys):
 
 def test_preset_file_matches_the_wrapper_forced_list():
     preset = tomllib.loads((HERE / "preset.toml").read_text(encoding="utf-8"))
-    assert preset["forced"]["exclude_locations"] == NINE
+    assert preset["forced"]["exclude_locations"] == NOBODY
     assert preset["forced"]["songs"] == "anywhere"
 
 
@@ -270,7 +281,7 @@ def _clawshot_data_names() -> set[str]:
 @needs_clone
 def test_the_nine_names_exist_in_clawshot_data():
     names = _clawshot_data_names()
-    missing = [name for name in NINE if name not in names]
+    missing = [name for name in NOBODY if name not in names]
     assert not missing, missing
 
 
@@ -327,7 +338,7 @@ def test_the_patch_goes_to_a_copy_only():
 
 @needs_clone
 @pytest.mark.parametrize("sage", SAGES)
-def test_a_logic_only_seed_generates_with_junk_at_the_nine_checks(sage, tmp_path):
+def test_a_logic_only_seed_generates_with_junk_where_nobody_gives(sage, tmp_path):
     """Needs Clawshot's dependencies (uv, or zstandard in this Python). About 15 s a sage. A seed that cannot be
     finished from the sage's home, or that holds a second copy of the kit, fails inside ``logic_only.py``."""
     command = [sys.executable, str(HERE / "seven_sages.py"), "--sage", sage, "--seed", "1", "--logic-only",
@@ -345,7 +356,7 @@ def test_a_logic_only_seed_generates_with_junk_at_the_nine_checks(sage, tmp_path
     assert {name for name, item in placements.items() if item in keys} <= {"Shadow Temple Freestanding Key"}
     junk = r"(Rupees? \(\d+\)|Arrows \(\d+\)|Bombs \(\d+\)|Deku (Nuts|Sticks?) \(\d+\)|Recovery Heart"
     junk += r"|Deku Seeds \(\d+\)|Scrub Business Seed|Magic Jar)"
-    held = {name: placements.get(name) for name in NINE}
+    held = {name: placements.get(name) for name in NOBODY}
     assert all(item and re.fullmatch(junk, item) for item in held.values()), held
 
 

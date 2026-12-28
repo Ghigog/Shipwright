@@ -15,7 +15,7 @@ No original setting was dropped or changed. Two things differ from a plain trans
 - **Patched Clawshot** (`patches/`, see README): the excluded Darunia's gift may move and so holds junk, and the
   exclusion check matches what the seed really shuffles.
 
-Count: matched 13, partial 3, missing 43, not needed 6.
+Count: matched 14, partial 3, missing 42, not needed 6.
 
 | Setting | Value | Verdict | Clawshot | Note |
 | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Count: matched 13, partial 3, missing 43, not needed 6.
 | `SkipScarecrowsSong` | 1 | missing | - | no Clawshot option |
 | `StartingMapsCompasses` | 5 | missing | - | starting maps and compasses: not in Clawshot (ticket 18) |
 | `StartingOcarina` | 0 | not needed | - | 0 = off; each sage's kit gives its own ocarina |
-| `StartingZeldasLetter` | 1 | missing | - | trade items are refused as starts |
+| `StartingZeldasLetter` | 1 | matched | `[forced] mod_items` | trade items are refused as Clawshot starts, so the mod gives it |
 | `StartingZeldasLullaby` | 0 | not needed | - | 0 = off; Zelda's kit gives the lullaby |
 | `SunlightArrows` | 1 | missing | - | not in Clawshot (ticket 18) |
 | `ZorasFountain` | 1 | missing | - | value 1 is `Closed as child`; Clawshot's `zora_fountain` logic setting cannot be overridden (not in its override list) |

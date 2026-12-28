@@ -99,7 +99,7 @@ def sage_start(sage_key: str, sage: dict, preset: dict) -> dict:
         "sage": sage_key,
         "age": sage["age"],
         "region": sage["region"],
-        "mod_items": list(sage["mod_items"]),
+        "mod_items": [*sage["mod_items"], *preset["forced"]["mod_items"]],
         "start_keys": start_keys(preset),
     }
 
@@ -203,7 +203,7 @@ def build_args(
         "chest_first": chest_first(),
         "kit_from_seed": kit,
         "start_keys": start_keys(preset),
-        "kit_from_mod": list(sage["mod_items"]),
+        "kit_from_mod": [*sage["mod_items"], *forced["mod_items"]],
         "kit_not_counted": [dict(item) for item in sage["uncounted"]],
     }
     return args, report

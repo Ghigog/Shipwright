@@ -58,6 +58,13 @@ export default {
     assert.ok(!game.grants.some((g) => /Gerudo/.test(g.item)), "no card item");
     assert.deepStrictEqual(granted(game), ["Armor_Adult_HoverBoot", "Weapon_Shield_Mirror"]);
   },
+  "in a seed every sage also has Zelda's Letter": async (game, assert) => {
+    game.setFlag("SevenSages.Seed.ruto", 1);
+    pick(game, 3);
+    game.enterMap("KokiriForest_Child", { age: "child" });
+    await seconds(game, 2);
+    assert.deepStrictEqual(granted(game).slice(-1), ["Item_ZeldaLetter"]);
+  },
   "the kit is granted once: a load does not grant it again": async (game, assert) => {
     pick(game, 1);
     game.enterMap("KokiriForest_Child", { age: "child" });

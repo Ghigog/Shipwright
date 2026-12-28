@@ -124,6 +124,12 @@ export const KITS: Readonly<Record<string, Kit>> = {
   },
 };
 
+/**
+ * What every sage also starts with in a Seven Sages seed: Zelda is not there to write her letter, and the gate to Death
+ * Mountain asks for it. The seed's logic counts on these (longshot/clawshot/preset.toml, `[forced] mod_items`).
+ */
+export const SEED_ITEMS: readonly KitItem[] = [{ label: "Zelda's Letter", item: "Item_ZeldaLetter", count: 1 }];
+
 export const kitOf = (sage: Sage): Kit => KITS[sage.id];
 
 /** The kit as the panel words it: each item once, with its amount when it is more than one. */

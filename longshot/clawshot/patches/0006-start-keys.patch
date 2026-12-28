@@ -2,13 +2,13 @@ A new save can start with a temple's small keys, one for each of its locks (Seve
 
 Saria's Song lets any sage climb any wall, so a lock can be reached before the ones the logic opens first. A key spent
 there would be missing where it counts on one. With a key for every lock in hand, no order can do harm. The start file
-of 0004 names the dungeons ("start_keys"); without that entry nothing changes. Made on top of 0001 to 0004.
+of 0004 names the dungeons ("start_keys"); without that entry nothing changes. Made on top of 0001 to 0005.
 
 diff --git a/src/clawshot/generate/sage_start.py b/src/clawshot/generate/sage_start.py
-index 23de0cc..5aaaadb 100644
+index da1f8a2..0221c5c 100644
 --- a/src/clawshot/generate/sage_start.py
 +++ b/src/clawshot/generate/sage_start.py
-@@ -46,12 +46,19 @@ class SageStart:
+@@ -49,12 +49,19 @@ class SageStart:
      age: str
      region: str
      mod_items: tuple[str, ...] = ()
@@ -28,7 +28,7 @@ index 23de0cc..5aaaadb 100644
  
  def load() -> SageStart | None:
      path = os.environ.get(START_ENV)
-@@ -59,11 +66,14 @@ def load() -> SageStart | None:
+@@ -62,11 +69,14 @@ def load() -> SageStart | None:
          return None
      with open(path, encoding="utf-8") as f:
          data = json.load(f)
@@ -44,7 +44,7 @@ index 23de0cc..5aaaadb 100644
      return start
  
  
-@@ -75,7 +85,7 @@ def prepare_spec(spec: Mapping[str, Any]) -> Mapping[str, Any]:
+@@ -78,7 +88,7 @@ def prepare_spec(spec: Mapping[str, Any]) -> Mapping[str, Any]:
      names = {region["name"] for region in spec["regions"]}
      if missing := sorted({start.region, SONG_REGION, *SPAWNS.values()} - names):
          raise FillError(f"sage start: this world has no region {missing}")
@@ -53,7 +53,7 @@ index 23de0cc..5aaaadb 100644
          raise FillError(f"sage start: this world has no item {missing}")
      settings = dict(spec["settings"])
      event = settings["age_pull_event"]
-@@ -120,7 +130,7 @@ def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
+@@ -126,7 +136,7 @@ def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
  
  def held() -> tuple[str, ...]:
      start = load()
@@ -62,7 +62,7 @@ index 23de0cc..5aaaadb 100644
  
  
  def spare_copies(settings: Settings) -> frozenset[str]:
-@@ -146,5 +156,6 @@ def spoiler() -> dict[str, Any]:
+@@ -152,5 +162,6 @@ def spoiler() -> dict[str, Any]:
              "region": start.region,
              "given_by_the_mod": list(start.mod_items),
              "seed_marker": start.marker,
@@ -70,17 +70,17 @@ index 23de0cc..5aaaadb 100644
          }
      }
 diff --git a/src/clawshot/patch/__init__.py b/src/clawshot/patch/__init__.py
-index c01dacf..560eed6 100644
+index 837a405..67424a2 100644
 --- a/src/clawshot/patch/__init__.py
 +++ b/src/clawshot/patch/__init__.py
-@@ -181,6 +181,7 @@ def make_seed(
+@@ -183,6 +183,7 @@ def make_seed(
          *gamedata.load_always(),
          *gamedata.select(fast_settings, names),
          *start_items.initial_values(settings),
 +        *start_items.key_values(),
          *trials.initial_values(seed, settings.trials_count),
      ]
-     _, world = prepare(spec, settings, seed=seed)
+     if sage:
 diff --git a/src/clawshot/patch/start_items.py b/src/clawshot/patch/start_items.py
 index 8056f5d..a7d1814 100644
 --- a/src/clawshot/patch/start_items.py

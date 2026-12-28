@@ -1,7 +1,7 @@
 #:schema https://longshot.magicbean.dev/schemas/mod.schema.json
 id = "ghigog/seven-sages"
 name = "Seven Sages"
-version = "0.3.1"
+version = "0.3.2"
 description = "Play as one of the seven sages. Songs cost magic and do more, and familiar items learn new tricks."
 author = "Ghigog"
 license = "GPL-3.0-or-later"
@@ -21,7 +21,7 @@ id = "sages_away"
 type = "toggle"
 label = "Sages are out of the world"
 default = false
-help = "Takes Saria, Darunia and Sheik out of the world, as you play in their place. Only for a Seven Sages seed: without one, their songs and gifts would be lost."
+help = "Takes the other sages out of the world, as you play in their place. A Seven Sages seed always does. Without a seed, their songs and gifts are lost."
 
 [[settings]]
 id = "detonate"

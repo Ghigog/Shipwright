@@ -1,4 +1,4 @@
-// The sages are not in the world (#16): Saria, Darunia and Sheik are taken away as the game shows them.
+// The other sages are not in the world (#16): Saria, Darunia, Sheik and the rest are taken away as the game shows them.
 // The original stops them being made at all (ShouldActorInit). Here they are despawned, not hidden: a hidden
 // sage still blocks the way and can still be talked to, which is what the ticket removes.
 import actors from "longshot/actors";
@@ -6,13 +6,30 @@ import type { Actor } from "longshot";
 import { frame, mapLoaded, state } from "longshot/game";
 import settings from "longshot/settings";
 import { supports } from "../core/log.ts";
+import { seedSage } from "./seed.ts";
 
 /**
- * The sages' actor files (`ActorInfo.file`). The names are the game's own, read from flag-names.tsv (for example
- * `HaveTalked.Npc_Kokiri_Saria_Child`); they are not yet confirmed as file names, so a run's log must check them.
- * `Npc_Goron_DaruniaJr_*` is his son, the rolling Goron, who stays. Sheik's hint Sheiks may use other names (unconfirmed).
+ * The sages' actor files (`ActorInfo.file`), as the game's own Pack/Actor files are named. Not yet seen taken away in a run.
+ * `Npc_Goron_DaruniaJr_*` is his son, the rolling Goron, who stays.
  */
-const SAGE_FILES: readonly RegExp[] = [/^Npc_Kokiri_Saria_/, /^Npc_Goron_Darunia_/, /^Npc_Hylia_Sheik_/];
+const SAGE_FILES: readonly RegExp[] = [
+  /^Npc_Kokiri_Saria_/,
+  /^Npc_Fairy_Saria$/,
+  /^Npc_Goron_Darunia_/,
+  /^Npc_Zora_Ruto_Adult_/,
+  /^Npc_Gerudo_Nabooru_/,
+  /^Npc_Hylia_Sheik_/,
+  /^Npc_Hylia_Impa_/,
+  /^Npc_Hylia_Rauru/,
+  /^Npc_Hylia_Zelda_Child$/,
+];
+
+/**
+ * Child Ruto, adult Zelda, and the light of Zelda's magic at the edge of the last field. Only a seed can be finished without
+ * them (`longshot/clawshot/patches/0005`): in the game's own, Ruto holds down switches in Jabu-Jabu and Zelda opens the way
+ * out of the falling castle.
+ */
+const SEED_FILES: readonly RegExp[] = [/^Npc_Zora_Ruto_Child_/, /^Npc_Hylia_Zelda_Adult$/, /^EftLoc_FinalBattleField_ZeldaMagic_/];
 
 /** Sages found but not yet taken away: a scene is playing, or the game has not let go of the actor yet. */
 const waiting = new Map<string, Actor>();
@@ -27,9 +44,10 @@ function settle(): void {
 }
 
 function take(file: string, key: string, actor: Actor): void {
-  // Off unless the player says so: without a seed that gives their songs and gifts elsewhere, those would be lost.
-  if (settings.get("sages_away") !== true) return;
-  if (!SAGE_FILES.some((f) => f.test(file))) return;
+  const inSeedOnly = SEED_FILES.some((f) => f.test(file));
+  if (!inSeedOnly && !SAGE_FILES.some((f) => f.test(file))) return;
+  // Always in a Seven Sages seed, which gives their songs and gifts elsewhere. Without one those would be lost, so the player asks.
+  if (seedSage() === null && (inSeedOnly || settings.get("sages_away") !== true)) return;
   waiting.set(key, actor);
   settle();
 }

@@ -6,8 +6,9 @@ Quotes are from Longshot's types (`types/longshot.d.ts`). Names not confirmed by
 - `actors.despawn`: "Takes away an actor the game has (one it placed, or made itself): the game's own delete."
 - Built as a despawn, not a hide. `setVisible` leaves the model in place: "a hidden actor is still there, and still hits and can be hit." A hidden sage would still block and still talk.
 - Only in `play`. A scene (`movie`) is never touched, and a sage found in a scene waits for play.
-- Unconfirmed: the three actor files (`Npc_Kokiri_Saria_*`, `Npc_Goron_Darunia_*`, `Npc_Hylia_Sheik_*`). Read from flag-names.tsv only.
-- Off by default (the `sages_away` setting): without a seed, removing them would lose Saria's Song, the Goron's Bracelet and the warp songs. The seed keeps those checks empty of anything needed.
+- The actor files are the game's own (Pack/Actor). Not yet seen taken away in a run.
+- Adult Zelda and child Ruto go in a seed only, because only a seed has the finale without Zelda and Jabu-Jabu's switches without Ruto.
+- Always on in a Seven Sages seed. Otherwise off by default (the `sages_away` setting): without a seed, removing them would lose Saria's Song, the Goron's Bracelet and the warp songs. The seed keeps those checks empty of anything needed.
 - Risk: a story event that waits on a removed actor could stall. If a run shows that, switch to `setVisible(false)` for that sage.
 
 ## #31 Saria's Song climb: built
