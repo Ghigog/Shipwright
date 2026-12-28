@@ -71,7 +71,7 @@ def test_forest_open_only_when_clawshot_lists_it():
 def test_nothing_undoes_the_forced_options():
     for sage in SAGES:
         args = _args(sage)
-        assert args[args.index("--skip") + 1 :][:2] == ["intro", "kaepora"]
+        assert _value_after(args, "--skip") == ["intro", "saria", "deku_tree", "kaepora"]
         assert "--songs" in args and args[args.index("--songs") + 1] != "song"
         assert _value_after(args, "--forest") != ["closed"]
         assert all(name in _value_after(args, "--exclude-locations") for name in NINE)
@@ -381,3 +381,14 @@ def test_chest_first_is_on_and_recorded_unless_set_to_0(monkeypatch, tmp_path):
             monkeypatch.setenv("CLAWSHOT_CHEST_FIRST", value)
         assert ss._env(tmp_path)["CLAWSHOT_CHEST_FIRST"] == ("1" if on else "0")
         assert ss.build_args("ruto", "1", tmp_path, None)[1]["chest_first"] is on
+
+
+@needs_clone
+def test_every_story_skip_clawshot_has_is_on(copy):
+    """A Clawshot update that adds or renames a skip shows up here."""
+    listed = set(re.findall(r"^  --skip-([a-z-]+)", ss._help_text(copy), re.M))
+    assert set(ss.load_preset()["skips"]["switches"]) == listed
+    with (copy / "src/clawshot/data/fast_start.toml").open("rb") as f:
+        starts = set(tomllib.load(f)["setting"])
+    # Mido and the forest exit are what --forest open does.
+    assert {*ss.load_preset()["skips"]["fast_start"], "mido", "forest_exit"} == starts

@@ -160,7 +160,8 @@ def build_args(
     args = ["--seed", str(seed), "--out", str(out)]
     if romfs is not None:
         args[0:0] = ["--romfs", str(romfs)]
-    args += ["--skip", "intro", "kaepora"]  # the original preset skips the opening and the owl
+    args += ["--skip", *preset["skips"]["fast_start"]]
+    args += [f"--skip-{name}" for name in preset["skips"]["switches"]]
     args += ["--songs", forced["songs"]]
     args += ["--exclude-locations", *forced["exclude_locations"]]
     if forest_open_ok is not False:

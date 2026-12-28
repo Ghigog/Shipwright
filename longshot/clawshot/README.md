@@ -74,6 +74,10 @@ sage's home that shares the rules but not the search. Both must take exactly the
 excluded checks and the open forest have no override. The one addition to the original choices is Clawshot's `Gift`
 shuffle (gifts and songs): without it songs cannot move and the nine checks keep their vanilla items.
 
+Every story skip Clawshot has is on (`[skips]` in `preset.toml`): the opening, Saria at the door, the Deku Tree's talks, the
+owl, Saria's goodbye, Zelda's courtyard and the first sword pull. Clawshot calls most of them experimental. They don't
+change where items are. Song lessons still play when Link holds an ocarina, and boss intros and later sage scenes stay.
+
 ## The patch
 
 `patches/0001-seven-sages-exclusions.patch` changes nothing unless checks are excluded:
