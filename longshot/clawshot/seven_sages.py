@@ -89,7 +89,8 @@ def patched_copy(clawshot: Path):
 
 def sage_start(sage_key: str, sage: dict) -> dict:
     """What patches/0004 reads: whose seed it is, and where, when and with what beyond ``kit`` the sage begins."""
-    return {"sage": sage_key, "age": sage["age"], "region": sage["region"], "mod_items": list(sage["mod_items"])}
+    mod_items = [*sage["mod_items"], *load_preset()["forced"]["mod_items"]]
+    return {"sage": sage_key, "age": sage["age"], "region": sage["region"], "mod_items": mod_items}
 
 
 def probe_forest_open(clawshot: Path | None) -> bool | None:
@@ -190,7 +191,7 @@ def build_args(
         "seed": seed,
         "chest_first": chest_first(),
         "kit_from_seed": kit,
-        "kit_from_mod": list(sage["mod_items"]),
+        "kit_from_mod": [*sage["mod_items"], *forced["mod_items"]],
         "kit_not_counted": [dict(item) for item in sage["uncounted"]],
     }
     return args, report

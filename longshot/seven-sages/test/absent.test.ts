@@ -42,6 +42,19 @@ export default {
       assert.equal(game.actors({ key: "saria" }).length, 0, "taken away once play is back");
     },
   },
+  "a Seven Sages seed takes them away with the setting off": {
+    run: async (game, assert) => {
+      game.setFlag("SevenSages.Seed.impa", true);
+      game.enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });
+      await game.frames(2);
+      const gone = ["Npc_Kokiri_Saria_Child_SacredForestMeadow", "Npc_Zora_Ruto_Adult_001", "Npc_Gerudo_Nabooru_Child", "Npc_Hylia_Impa_Child", "Npc_Hylia_Zelda_Child"];
+      const kept = ["Npc_Zora_Ruto_Child_001", "Npc_Hylia_Zelda_Adult"];
+      for (const file of [...gone, ...kept]) game.setActor(file, { type: file, file });
+      await game.frames(3);
+      for (const key of gone) assert.equal(game.actors({ key }).length, 0, `${key} goes`);
+      for (const key of kept) assert.equal(game.actors({ key }).length, 1, `${key} is still needed to finish the game`);
+    },
+  },
   "other villagers are left alone": {
     run: async (game, assert) => {
       away(game).enterMap("test-field").setPlayer({ life: 12, maxLife: 12 });

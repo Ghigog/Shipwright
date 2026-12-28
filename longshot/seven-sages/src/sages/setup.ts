@@ -12,7 +12,8 @@ import { CHARACTER_FLAG } from "../core/names.ts";
 import { whenRight } from "./character.ts";
 import { cover, isCovered, setPicking, uncover } from "./cover.ts";
 import { bringHome } from "./home.ts";
-import { isMagic, kitOf, type Wear } from "./kits.ts";
+import { isMagic, kitOf, SEED_ITEMS, type Wear } from "./kits.ts";
+import { seedSage } from "./seed.ts";
 import { askSage } from "./select-view.ts";
 import { SAGES, type Sage } from "./sages.ts";
 import { applyWorld, worldFor, type Change } from "./world.ts";
@@ -57,10 +58,6 @@ const inPlay = (): boolean => state().mode === "play" && player.state() !== null
 /** The save's sage, once chosen. */
 const storedSage = (): Sage | null => SAGES.find((s) => s.id === save.get(SAGE_KEY)) ?? null;
 
-/** The sage a Seven Sages seed was made for: the seed adds this flag to the game, and only its being there counts (longshot/clawshot).
- *  Its items are placed for that sage, so no other can be picked. */
-const seedSage = (): Sage | null => SAGES.find((s) => flags.exists(`SevenSages.Seed.${s.id}`)) ?? null;
-
 /** The sage the player picks for a new save, or the seed's once they have seen it. Null: the screen was closed by a load. */
 async function pickSage(): Promise<Sage | null> {
   const seed = seedSage();
@@ -83,7 +80,7 @@ function startKit(sage: Sage): void {
   if (typeof token !== "string") {
     token = Math.random().toString(36).slice(2);
     save.set(KIT_KEY, token);
-    for (const e of kitOf(sage).items) {
+    for (const e of [...kitOf(sage).items, ...(seedSage() ? SEED_ITEMS : [])]) {
       // (a seed starts its sage with most of the kit already)
       if ((items.held(e.item) ?? 0) >= e.count) continue;
       items.grant(e.item, { count: e.count, key: `kit/${token}/${e.item}` }).then(
