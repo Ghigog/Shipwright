@@ -56,6 +56,19 @@ index 23de0cc..da1f8a2 100644
  
  
  def _child_pull(region: Mapping[str, Any]) -> Mapping[str, Any]:
+diff --git a/src/clawshot/pack/resources.toml b/src/clawshot/pack/resources.toml
+index 7df9474..dd9acb0 100644
+--- a/src/clawshot/pack/resources.toml
++++ b/src/clawshot/pack/resources.toml
+@@ -35,6 +35,8 @@ files = [
+     "Logic/Market_Common_f252.logic.module.ainb", # Round10 Door of Time open mode (cs10b)
+     "Logic/HrlMarket_Child_Dog_Prefab_7574.logic.module.ainb", # Richard's roaming dogs
+     "Logic/Market_Child_Prefab_f3a2.logic.module.ainb", # Richard's owner and ordinary pet
++    "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_e856.logic.module.ainb", # Seven Sages: the switch for two
++    "Logic/InsideJabuJabuBelly_Level_Room_07_Prefab_ea32.logic.module.ainb", # Seven Sages: the door that shut again
+     "Logic/HyruleField_Child_Prefab_0ce5.logic.module.ainb", # R16: late escape area
+     "Logic/HyruleField_Child_Prefab_9e35.logic.module.ainb", # R16: escape storm
+     "Logic/HyruleField_Child_Prefab_91f9.logic.module.ainb", # R16: late moat pickup
 diff --git a/src/clawshot/patch/__init__.py b/src/clawshot/patch/__init__.py
 index c01dacf..837a405 100644
 --- a/src/clawshot/patch/__init__.py
@@ -1241,20 +1254,22 @@ index 9583a30..6fe5c16 100644
 +        assert search.can_reach("LLR Talons House", "child")
 diff --git a/tests/test_sages_away.py b/tests/test_sages_away.py
 new file mode 100644
-index 0000000..d6a003e
+index 0000000..ced00b1
 --- /dev/null
 +++ b/tests/test_sages_away.py
-@@ -0,0 +1,284 @@
+@@ -0,0 +1,293 @@
 +"""Seven Sages: a sage's scene is stepped over, and what it gave still arrives. Invented flows, no game data."""
 +
 +import copy
 +import hashlib
 +import struct
++from fnmatch import fnmatchcase
 +
 +import pytest
 +from test_scene_handoff import fixture, run, state  # noqa: F401 (the fixture is used by name)
 +
 +from clawshot.formats import byml, evfl, rstb
++from clawshot.pack import source
 +from clawshot.patch import door_stage, keys, sages_away
 +from clawshot.patch import scene_handoff as handoff
 +from clawshot.patch.gamedata import FastStartSetting
@@ -1529,3 +1544,10 @@ index 0000000..d6a003e
 +def test_the_door_stage_accepts_the_world_after_the_visit():
 +    assert door_stage._SENDOFF in sages_away.STATE.game_data and door_stage._SENDOFF in door_stage._INITIAL
 +    assert door_stage.ESCAPED not in sages_away.STATE.game_data  # its counter runs only until the escape has played
++
++
++def test_a_dump_in_one_file_unpacks_everything_that_is_edited():
++    """A build from an update file reads only what pack/resources.toml names."""
++    spec = source.resource_spec()
++    edited = {room.path for room in sages_away.ROOMS} | {keys.flow_path(flow) for flow in sages_away.load().flows}
++    assert not [p for p in edited if p not in spec["files"] and not any(fnmatchcase(p, q) for q in spec["patterns"])]
